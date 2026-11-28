@@ -1,0 +1,90 @@
+---
+title: Progress and demos
+description: Where FireEscape is on the roadmap, with demo videos recorded from the emulator.
+---
+
+import DemoVideo from '../../../components/DemoVideo.astro';
+
+**Last updated: 2026-11-28.** The M0 foundation phase is complete: the launcher can be
+the TV's home screen, plugins run in their own APKs over a decided transport, permissions
+are shown and enforced, indexes are signed, and every layer is tested — including
+instrumented tests on a Google TV emulator in CI.
+
+## Roadmap tracker
+
+8 of 21 milestones done. Statuses mirror the [roadmap](../roadmap/); each done
+milestone links to its pull request.
+
+| Phase | Milestone | Status | Pull request |
+| --- | --- | --- | --- |
+| M0 · Foundation | M0.1 Scaffold and test harness | ✅ Done | [#2](https://github.com/JaysenDraney/FireEscape/pull/2), [#4](https://github.com/JaysenDraney/FireEscape/pull/4) |
+| | M0.2 Plugin form and transport (ADR 0004) | ✅ Done | [#6](https://github.com/JaysenDraney/FireEscape/pull/6) |
+| | M0.3 Launcher shell: home, focus, settings | ✅ Done | [#8](https://github.com/JaysenDraney/FireEscape/pull/8) |
+| | M0.4 Emulator test layer in CI (ADR 0005) | ✅ Done | [#9](https://github.com/JaysenDraney/FireEscape/pull/9), [#10](https://github.com/JaysenDraney/FireEscape/pull/10) |
+| | M0.5 Plugin host and API v1 | ✅ Done | [#11](https://github.com/JaysenDraney/FireEscape/pull/11) |
+| | M0.6 Permission screens | ✅ Done | [#12](https://github.com/JaysenDraney/FireEscape/pull/12) |
+| | M0.7 Signed plugin index | ✅ Done | [#13](https://github.com/JaysenDraney/FireEscape/pull/13) |
+| | M0.8 Conformance kit and mock host | ✅ Done | [#14](https://github.com/JaysenDraney/FireEscape/pull/14) |
+| M1 · Daily launcher | M1.1 Installed apps | ⬜ Not started | — |
+| | M1.2 Launch-source API + reference plugin | ⬜ Not started | — |
+| | M1.3 Focus context (opt-in) | ⬜ Not started | — |
+| | M1.4 Wallpaper providers | ⬜ Not started | — |
+| | M1.5 Real-device validation | ⬜ Not started | — |
+| M2 · Rows and polish | M2.1 Rows and priorities | ⬜ Not started | — |
+| | M2.2 Schedules | ⬜ Not started | — |
+| | M2.3 Settings screens | ⬜ Not started | — |
+| | M2.4 Themes | ⬜ Not started | — |
+| M3 · Trust and reach | M3.1 External recommendation providers | ⬜ Not started | — |
+| | M3.2 Index federation | ⬜ Not started | — |
+| | M3.3 Automation (Tier 3) | ⬜ Not started | — |
+| | M3.4 Profiles and policy | ⬜ Not started | — |
+
+## Test layers standing
+
+- **L1 — pure JVM:** 50+ tests for metadata, version rules, index schema and signatures,
+  grants, settings and reports.
+- **L2 — Compose behavior (Robolectric):** 23 tests for D-pad focus, edges, focus restore,
+  empty states, permission and index screens — all driven with D-pad and Select only.
+- **L3 — screenshots:** 6 committed baselines (home, empty home, four permission tiers),
+  reviewed in pull requests.
+- **L4 — emulator:** 19 instrumented tests, green locally and in GitHub Actions on a
+  headless Google TV API 36 emulator: plugin transport, HOME behavior, settings survival
+  across a real process kill, grant delivery/withdrawal, index install and wrong-key
+  refusal, and the conformance kit against good and broken samples.
+
+Decisions are recorded as ADRs
+([0001–0005](https://github.com/JaysenDraney/FireEscape/tree/main/docs/adr)), all accepted.
+
+## Demos
+
+Recorded from the Google TV API 36 emulator the tests run on. The launcher is set as the
+device's home app for these recordings; the plugin shown is the spike sample APK.
+
+### Home behavior
+
+Pressing HOME brings up FireEscape; BACK never leaves it; leaving for Settings and
+pressing HOME returns. With no plugins installed the shell shows its empty state.
+
+<DemoVideo src="demos/home.mp4" title="HOME brings up the launcher, BACK stays, HOME returns from Settings." />
+
+### Permission screen
+
+The tier comes first, then each capability the plugin declares. Allow and Revoke work
+with the D-pad and Select; network use is labeled as shown, not enforced.
+
+<DemoVideo src="demos/permissions.mp4" title="Tier 1 permission screen: granting and withdrawing capabilities with the D-pad." />
+
+### Plugin indexes
+
+The default index ships with the launcher. A second index can be added by URL — its
+signing key is pinned on first fetch — and removed again. The recording shows an added
+user index and removing it with the D-pad and Select; the add-by-URL flow itself is
+covered by the screen's behavior tests.
+
+<DemoVideo src="demos/indexes.mp4" title="A user index with its pinned key, removed with the D-pad and Select." />
+
+## What's next
+
+Phase 1 starts with **M1.1 — installed apps** on the home screen, building on the focus
+engine and plugin host delivered in M0. See the [roadmap](../roadmap/) for
+acceptance criteria.

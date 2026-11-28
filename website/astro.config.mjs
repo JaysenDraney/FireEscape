@@ -33,6 +33,7 @@ export default defineConfig({
 					label: 'Start here',
 					items: [
 						{ label: 'Overview', slug: 'start/overview' },
+						{ label: 'Progress and demos', slug: 'project/progress' },
 						{ label: 'Roadmap and decisions', slug: 'project/roadmap' },
 					],
 				},

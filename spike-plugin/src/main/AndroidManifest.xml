@@ -20,7 +20,7 @@
                 android:value="spike/1" />
             <meta-data
                 android:name="fireescape.capabilities"
-                android:value="" />
+                android:value="network,sees_installed_apps" />
             <meta-data
                 android:name="fireescape.source"
                 android:value="https://github.com/JaysenDraney/FireEscape" />

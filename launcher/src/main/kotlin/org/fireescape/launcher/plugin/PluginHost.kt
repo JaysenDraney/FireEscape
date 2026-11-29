@@ -149,6 +149,7 @@ class PluginHost(context: Context) {
         /** Published contracts; see plugin-api/README.md. New classes register here. */
         val CONTRACTS = listOf(
             PluginContract("spike", "org.fireescape.plugin.SPIKE", 500),
+            PluginContract("launchsource", "org.fireescape.plugin.LAUNCH_SOURCE", 2_000),
         )
     }
 }

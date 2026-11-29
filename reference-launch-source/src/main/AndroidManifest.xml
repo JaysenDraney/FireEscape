@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reference launch-source plugin (M1.2): a separate APK with one bound service. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false" />
+
+    <application
+        android:allowBackup="false"
+        android:label="Settings Shortcuts">
+        <service
+            android:name=".SettingsShortcutsService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.fireescape.plugin.LAUNCH_SOURCE" />
+            </intent-filter>
+            <meta-data
+                android:name="fireescape.api"
+                android:value="launchsource/1" />
+            <meta-data
+                android:name="fireescape.capabilities"
+                android:value="" />
+            <meta-data
+                android:name="fireescape.source"
+                android:value="https://github.com/JaysenDraney/FireEscape" />
+        </service>
+    </application>
+</manifest>

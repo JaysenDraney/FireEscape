@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
+import org.fireescape.plugin.launchsource.ILaunchSource
+import org.fireescape.plugin.launchsource.LaunchSourceContract
 import org.fireescape.plugin.spike.ISpikePlugin
 import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
@@ -72,6 +74,59 @@ class MockHost(private val context: Context) {
                 } else {
                     RuleResult("echo", false, "expected 'kit', got '$echo' within ${timeoutMs}ms")
                 },
+            )
+        } finally {
+            context.unbindService(connection)
+        }
+        return ConformanceReport(component.flattenToShortString(), results)
+    }
+
+    /** Checks the launchsource/1 contract. The kit never calls open(): items must not open on their own. */
+    fun checkLaunchSourceContract(component: ComponentName, timeoutMs: Long = 2_000): ConformanceReport {
+        val results = mutableListOf<RuleResult>()
+        var binder: IBinder? = null
+        val latch = CountDownLatch(1)
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName, service: IBinder) {
+                binder = service
+                latch.countDown()
+            }
+
+            override fun onServiceDisconnected(name: ComponentName) {
+                binder = null
+            }
+        }
+        val bound = context.bindService(
+            Intent().setComponent(component), connection, Context.BIND_AUTO_CREATE,
+        )
+        val connected = bound && latch.await(5, TimeUnit.SECONDS)
+        results.add(
+            RuleResult("bind", connected, if (connected) "service connected" else "service did not connect"),
+        )
+        if (!connected) {
+            if (bound) context.unbindService(connection)
+            return ConformanceReport(component.flattenToShortString(), results)
+        }
+        try {
+            val plugin = ILaunchSource.Stub.asInterface(binder)
+            val version = timed(timeoutMs) { plugin.pluginApiVersion }
+            results.add(
+                if (version == 1) RuleResult("api-version", true, "declared launchsource/1, reported 1")
+                else RuleResult("api-version", false, "declared launchsource/1 but reported $version"),
+            )
+            val items = timed(timeoutMs) { plugin.items() }
+            val itemsOk = items != null && items.isNotEmpty() && runCatching {
+                LaunchSourceContract.validateItems(items)
+            }.isSuccess
+            results.add(
+                if (itemsOk) RuleResult("items", true, "${items!!.size} valid items")
+                else RuleResult("items", false, "missing, empty or invalid item list within ${timeoutMs}ms"),
+            )
+            // The kit never starts the intent: items must not open on their own.
+            val intent = if (itemsOk) timed(timeoutMs) { plugin.intentFor(items!![0].id) } else null
+            results.add(
+                if (intent != null) RuleResult("intentFor", true, "first item yields an intent")
+                else RuleResult("intentFor", false, "first item yielded no intent within ${timeoutMs}ms"),
             )
         } finally {
             context.unbindService(connection)

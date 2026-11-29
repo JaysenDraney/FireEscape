@@ -20,3 +20,4 @@ The AIDL sources live in `src/main/aidl`.
 | Contract | Intent action | Major | Call timeout |
 | --- | --- | --- | --- |
 | `spike/1` — host-skeleton test contract (M0.5); real classes arrive with M1.x | `org.fireescape.plugin.SPIKE` | 1 | 500 ms |
+| `launchsource/1` — launch sources (M1.2): `items()` lists entries, `intentFor(itemId)` yields the intent the launcher starts only on user selection | `org.fireescape.plugin.LAUNCH_SOURCE` | 1 | 2000 ms |

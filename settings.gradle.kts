@@ -25,3 +25,6 @@ include(":spike-plugin")
 
 // M0.8: contract checks and a mock host that runs plugins without the launcher.
 include(":conformance-kit")
+
+// M1.2: reference launch-source plugin.
+include(":reference-launch-source")

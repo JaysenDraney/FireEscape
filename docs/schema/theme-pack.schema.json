@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JaysenDraney/FireEscape/docs/schema/theme-pack.schema.json",
+  "title": "FireEscape Tier 0 theme and layout pack",
+  "description": "Declarative only. The launcher's validator (core-model ThemePackFormat) additionally rejects executable content anywhere in the tree (keys: script, code, exec, executable, dex, classloader, intent, activity, javascript, shell, command; values: javascript: or data:text/html URLs) and enforces WCAG contrast >= 4.5 for text on background and on surface.",
+  "type": "object",
+  "required": ["schemaVersion", "id", "name", "colors"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "name": { "type": "string", "minLength": 1 },
+    "colors": {
+      "type": "object",
+      "required": ["background", "surface", "text", "accent"],
+      "additionalProperties": false,
+      "properties": {
+        "background": { "$ref": "#/$defs/color" },
+        "surface": { "$ref": "#/$defs/color" },
+        "text": { "$ref": "#/$defs/color" },
+        "accent": { "$ref": "#/$defs/color" }
+      }
+    },
+    "typeScale": { "type": "number", "minimum": 0.8, "maximum": 1.4 },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["slot"],
+        "additionalProperties": false,
+        "properties": {
+          "slot": { "type": "string", "minLength": 1 },
+          "source": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "backgroundImage": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+\\.(png|jpg|jpeg|webp)$",
+      "description": "Plain file name next to the pack JSON. No paths, no code."
+    }
+  },
+  "$defs": {
+    "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+  }
+}

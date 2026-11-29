@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "dark-default",
+  "name": "Dark Default",
+  "colors": {
+    "background": "#101418",
+    "surface": "#2A3440",
+    "text": "#FFFFFF",
+    "accent": "#6DB3F2"
+  },
+  "rows": [
+    { "slot": "apps" },
+    { "slot": "launchsource" }
+  ]
+}

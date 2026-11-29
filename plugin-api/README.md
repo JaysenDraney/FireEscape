@@ -21,4 +21,5 @@ The AIDL sources live in `src/main/aidl`.
 | --- | --- | --- | --- |
 | `spike/1` — host-skeleton test contract (M0.5); real classes arrive with M1.x | `org.fireescape.plugin.SPIKE` | 1 | 500 ms |
 | `launchsource/1` — launch sources (M1.2): `items()` lists entries, `intentFor(itemId)` yields the intent the launcher starts only on user selection | `org.fireescape.plugin.LAUNCH_SOURCE` | 1 | 2000 ms |
+| `contentrows/1` — content rows (M2.3): `cards(locale)` lists cards with required credit text, `intentFor(cardId)` yields the intent the launcher starts only on user selection, `openImage(cardId)` yields artwork bytes | `org.fireescape.plugin.CONTENT_ROWS` | 1 | 5000 ms |
 | `wallpaper/1` — wallpaper providers (M1.4): `media()` lists still/video items, `openMedia(id)` yields bytes that only decode or play | `org.fireescape.plugin.WALLPAPER` | 1 | 5000 ms |

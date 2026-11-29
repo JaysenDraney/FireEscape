@@ -11,7 +11,8 @@
   "typeScale": 1.1,
   "rows": [
     { "slot": "apps" },
-    { "slot": "launchsource" }
+    { "slot": "launchsource" },
+    { "slot": "content" }
   ],
   "backgroundImage": "sea-glass.png"
 }

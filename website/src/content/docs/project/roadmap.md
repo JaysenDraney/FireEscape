@@ -36,7 +36,7 @@ Each phase is split into milestones. A milestone is small enough to review in a 
 | **Phase 2: The home screen** | | |
 | [M2.1](#m21-row-bindings-and-priority-schedules) | Row bindings and priority schedules | Done |
 | [M2.2](#m22-row-setup-with-the-remote) | Row setup with the remote, manual override, time scrubber | Done |
-| [M2.3](#m23-content-rows) | Content rows (Tier 2) | Not started |
+| [M2.3](#m23-content-rows) | Content rows (Tier 2) | Done |
 | [M2.4](#m24-catalog-providers-and-search) | Catalog providers and search (Tier 2) | Not started |
 | [M2.5](#m25-availability-resolvers) | Availability resolvers (Tier 2) | Not started |
 | [M2.6](#m26-local-recommendation-providers-and-hero-slot) | Local recommendation providers, data levels, hero slot | Not started |
@@ -369,15 +369,17 @@ build fleet yet (decision log D34). Phase 2 does not depend on this milestone.
 
 #### M2.3 Content rows
 
+**Status: Done** (pull request #24).
+
 **Delivers:** the Content rows class and a reference plugin.
 
 **Depends on:** M0.8, M2.1.
 
 **Acceptance criteria**
 
-- [ ] The class contract is published and the reference plugin passes the conformance kit.
-- [ ] Cards open something only when selected.
-- [ ] Required credit text on an item is displayed.
+- [x] The class contract is published and the reference plugin passes the conformance kit.
+- [x] Cards open something only when selected.
+- [x] Required credit text on an item is displayed.
 
 **Tests:** L1 contract parsing, L3 a row of cards with credit text, L4 reference plugin bound to a row.
 

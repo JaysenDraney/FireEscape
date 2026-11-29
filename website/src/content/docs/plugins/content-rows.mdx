@@ -1,0 +1,39 @@
+---
+title: Content rows
+description: Class 5. Rows of cards that open something when selected.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+<Badge text="Tier 2 · Content and targets" variant="caution" /> <Badge text="Phase 2" variant="note" />
+
+Fills rows with cards. Selecting a card opens something.
+
+## Contract
+
+| | |
+| --- | --- |
+| **Launcher sends** | The locale. Which card the user selected, only when they select it. |
+| **Plugin returns** | An ordered list of cards: title, subtitle, optional artwork bytes, and any credit text the card's source requires. `intentFor(cardId)` yields the intent that opens one card. |
+| **Updates** | On a timer or when the launcher becomes visible, as the plugin declares. |
+| **Cannot** | Open anything itself. The launcher starts the intent after the user selects the card. |
+
+The published contract is `contentrows/1`; see [plugin-api](https://github.com/JaysenDraney/FireEscape/blob/main/plugin-api/README.md).
+
+## What it touches
+
+The rows it owns. It leaves app rows, header and background alone.
+
+## Examples
+
+- Continue watching from a media server
+- News headlines from an RSS feed
+- A photo album
+- Upcoming fixtures
+- Saved links
+
+## Notes
+
+- Credit travels with data: a card's required credit or license text is part of the card, and the launcher displays it on the card. A card without its credit line is a broken card.
+- Artwork crosses the interface as bytes (a file descriptor), never as code. A provider may fetch artwork over the network if it declares network use; the label is shown, not enforced.
+- Cards open only on selection. The launcher never starts a card's intent on its own, and a background plugin process may not start activities at all.

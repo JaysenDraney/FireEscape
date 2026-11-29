@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
+import org.fireescape.plugin.contentrows.ContentRowsContract
+import org.fireescape.plugin.contentrows.IContentRows
 import org.fireescape.plugin.launchsource.ILaunchSource
 import org.fireescape.plugin.launchsource.LaunchSourceContract
 import org.fireescape.plugin.spike.ISpikePlugin
@@ -130,6 +132,74 @@ class MockHost(private val context: Context) {
                 if (intent != null) RuleResult("intentFor", true, "first item yields an intent")
                 else RuleResult("intentFor", false, "first item yielded no intent within ${timeoutMs}ms"),
             )
+        } finally {
+            context.unbindService(connection)
+        }
+        return ConformanceReport(component.flattenToShortString(), results)
+    }
+
+    /**
+     * Checks the contentrows/1 contract. The kit never starts the intent and never
+     * decodes the artwork: cards must not open on their own, images are bytes only.
+     */
+    fun checkContentRowsContract(component: ComponentName, timeoutMs: Long = 5_000): ConformanceReport {
+        val results = mutableListOf<RuleResult>()
+        var binder: IBinder? = null
+        val latch = CountDownLatch(1)
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName, service: IBinder) {
+                binder = service
+                latch.countDown()
+            }
+
+            override fun onServiceDisconnected(name: ComponentName) {
+                binder = null
+            }
+        }
+        val bound = context.bindService(
+            Intent().setComponent(component), connection, Context.BIND_AUTO_CREATE,
+        )
+        val connected = bound && latch.await(5, TimeUnit.SECONDS)
+        results.add(
+            RuleResult("bind", connected, if (connected) "service connected" else "service did not connect"),
+        )
+        if (!connected) {
+            if (bound) context.unbindService(connection)
+            return ConformanceReport(component.flattenToShortString(), results)
+        }
+        try {
+            val plugin = IContentRows.Stub.asInterface(binder)
+            val version = timed(timeoutMs) { plugin.pluginApiVersion }
+            results.add(
+                if (version == 1) RuleResult("api-version", true, "declared contentrows/1, reported 1")
+                else RuleResult("api-version", false, "declared contentrows/1 but reported $version"),
+            )
+            val cards = timed(timeoutMs) { plugin.cards("en-US") }
+            val cardsOk = cards != null && cards.isNotEmpty() && runCatching {
+                ContentRowsContract.validateCards(cards)
+            }.isSuccess
+            results.add(
+                if (cardsOk) RuleResult("cards", true, "${cards!!.size} valid cards")
+                else RuleResult("cards", false, "missing, empty or invalid card list within ${timeoutMs}ms"),
+            )
+            // The kit never starts the intent: cards must not open on their own.
+            val intent = if (cardsOk) timed(timeoutMs) { plugin.intentFor(cards!![0].id) } else null
+            results.add(
+                if (intent != null) RuleResult("intentFor", true, "first card yields an intent")
+                else RuleResult("intentFor", false, "first card yielded no intent within ${timeoutMs}ms"),
+            )
+            val withImage = if (cardsOk) cards!!.firstOrNull { it.hasImage } else null
+            if (withImage == null) {
+                results.add(RuleResult("openImage", true, "no card declares an image"))
+            } else {
+                val pfd = timed(timeoutMs) { plugin.openImage(withImage.id) }
+                val bytesOk = pfd != null && pfd.statSize > 0
+                results.add(
+                    if (bytesOk) RuleResult("openImage", true, "'${withImage.id}' yields ${pfd!!.statSize} bytes")
+                    else RuleResult("openImage", false, "'${withImage.id}' declared an image but yielded no bytes"),
+                )
+                pfd?.close()
+            }
         } finally {
             context.unbindService(connection)
         }

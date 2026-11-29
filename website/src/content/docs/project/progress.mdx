@@ -5,15 +5,16 @@ description: Where FireEscape is on the roadmap, with demo videos recorded from 
 
 import DemoVideo from '../../../components/DemoVideo.astro';
 
-**Last updated: 2026-11-28.** The M0 foundation phase is complete: the launcher can be
-the TV's home screen, plugins run in their own APKs over a decided transport, permissions
-are shown and enforced, indexes are signed, and every layer is tested — including
-instrumented tests on a Google TV emulator in CI.
+**Last updated: 2026-11-29.** Phase 0 and Phase 1 are delivered, and Phase 2 is under
+way: the launcher can be the TV's home screen, plugins run in their own APKs over a
+decided transport, permissions are shown and enforced, indexes are signed, themes and
+wallpapers are pluggable, rows fill from priority schedules with remote editing — and
+every layer is tested, including instrumented tests on a Google TV emulator in CI.
 
 ## Roadmap tracker
 
-8 of 21 milestones done. Statuses mirror the [roadmap](../roadmap/); each done
-milestone links to its pull request.
+14 of 26 milestones done, one partial. Statuses mirror the [roadmap](../roadmap/); each
+done milestone links to its pull request.
 
 | Phase | Milestone | Status | Pull request |
 | --- | --- | --- | --- |
@@ -25,32 +26,40 @@ milestone links to its pull request.
 | | M0.6 Permission screens | ✅ Done | [#12](https://github.com/JaysenDraney/FireEscape/pull/12) |
 | | M0.7 Signed plugin index | ✅ Done | [#13](https://github.com/JaysenDraney/FireEscape/pull/13) |
 | | M0.8 Conformance kit and mock host | ✅ Done | [#14](https://github.com/JaysenDraney/FireEscape/pull/14) |
-| M1 · Daily launcher | M1.1 Installed apps | ⬜ Not started | — |
-| | M1.2 Launch-source API + reference plugin | ⬜ Not started | — |
-| | M1.3 Focus context (opt-in) | ⬜ Not started | — |
-| | M1.4 Wallpaper providers | ⬜ Not started | — |
-| | M1.5 Real-device validation | ⬜ Not started | — |
-| M2 · Rows and polish | M2.1 Rows and priorities | ⬜ Not started | — |
-| | M2.2 Schedules | ⬜ Not started | — |
-| | M2.3 Settings screens | ⬜ Not started | — |
-| | M2.4 Themes | ⬜ Not started | — |
-| M3 · Trust and reach | M3.1 External recommendation providers | ⬜ Not started | — |
-| | M3.2 Index federation | ⬜ Not started | — |
+| M1 · A usable launcher | M1.1 Installed apps | ✅ Done | [#16](https://github.com/JaysenDraney/FireEscape/pull/16) |
+| | M1.2 Launch sources API + reference plugin | ✅ Done | [#17](https://github.com/JaysenDraney/FireEscape/pull/17) |
+| | M1.3 Theme and layout packs (Tier 0) | ✅ Done | [#18](https://github.com/JaysenDraney/FireEscape/pull/18) |
+| | M1.4 Wallpaper providers (Tier 1) | ✅ Done | [#19](https://github.com/JaysenDraney/FireEscape/pull/19) |
+| | M1.5 First alpha release | 🟨 Partial | [#20](https://github.com/JaysenDraney/FireEscape/pull/20) |
+| M2 · The home screen | M2.1 Row bindings and priority schedules | ✅ Done | [#21](https://github.com/JaysenDraney/FireEscape/pull/21) |
+| | M2.2 Row setup with the remote | ✅ Done | [#23](https://github.com/JaysenDraney/FireEscape/pull/23) |
+| | M2.3 Content rows (Tier 2) | 🔄 In review | see [pull requests](https://github.com/JaysenDraney/FireEscape/pulls) |
+| | M2.4 Catalog providers and search | ⬜ Not started | — |
+| | M2.5 Availability resolvers | ⬜ Not started | — |
+| | M2.6 Local recommendation providers, hero slot | ⬜ Not started | — |
+| | M2.7 Widgets | ⬜ Not started | — |
+| | M2.8 Idle providers | ⬜ Not started | — |
+| | M2.9 Setup export and import | ⬜ Not started | — |
+| M3 · External services and control | M3.1 Trusted publishers and the data log | ⬜ Not started | — |
+| | M3.2 External recommendation providers | ⬜ Not started | — |
 | | M3.3 Automation (Tier 3) | ⬜ Not started | — |
 | | M3.4 Profiles and policy | ⬜ Not started | — |
 
 ## Test layers standing
 
-- **L1 — pure JVM:** 50+ tests for metadata, version rules, index schema and signatures,
-  grants, settings and reports.
-- **L2 — Compose behavior (Robolectric):** 23 tests for D-pad focus, edges, focus restore,
-  empty states, permission and index screens — all driven with D-pad and Select only.
-- **L3 — screenshots:** 6 committed baselines (home, empty home, four permission tiers),
-  reviewed in pull requests.
-- **L4 — emulator:** 19 instrumented tests, green locally and in GitHub Actions on a
+- **L1 — pure JVM:** 60+ tests for metadata, version rules, index schema and signatures,
+  grants, settings, theme packs, row schedules, overrides and contract parsing.
+- **L2 — Compose behavior (Robolectric):** 30+ tests for D-pad focus, edges, focus
+  restore, empty states, permission, index and row-editing screens — all driven with
+  D-pad, Select, long-press Select and Back only.
+- **L3 — screenshots:** 20 committed baselines (home, empty home, four permission tiers,
+  app and plugin rows, wallpapers, both theme packs, row schedules at three times, the
+  row editor and scrubber, a content row with credit text), reviewed in pull requests.
+- **L4 — emulator:** 28 instrumented tests, green locally and in GitHub Actions on a
   headless Google TV API 36 emulator: plugin transport, HOME behavior, settings survival
   across a real process kill, grant delivery/withdrawal, index install and wrong-key
-  refusal, and the conformance kit against good and broken samples.
+  refusal, launch sources, wallpapers, theme packs, row editing, content rows, and the
+  conformance kit against good and broken samples.
 
 Decisions are recorded as ADRs
 ([0001–0005](https://github.com/JaysenDraney/FireEscape/tree/main/docs/adr)), all accepted.
@@ -85,6 +94,6 @@ covered by the screen's behavior tests.
 
 ## What's next
 
-Phase 1 starts with **M1.1 — installed apps** on the home screen, building on the focus
-engine and plugin host delivered in M0. See the [roadmap](../roadmap/) for
-acceptance criteria.
+Phase 2 continues with **M2.4 — catalog providers and search**: browsing and search over
+the titles plugins supply, with the user's own keys for any provider that needs one.
+See the [roadmap](../roadmap/) for acceptance criteria.

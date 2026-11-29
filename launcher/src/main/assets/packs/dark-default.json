@@ -10,6 +10,7 @@
   },
   "rows": [
     { "slot": "apps" },
-    { "slot": "launchsource" }
+    { "slot": "launchsource" },
+    { "slot": "content" }
   ]
 }

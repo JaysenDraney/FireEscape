@@ -41,6 +41,8 @@ import org.fireescape.model.RowBinding
 import org.fireescape.model.RowFiller
 import org.fireescape.model.RowOverride
 import org.fireescape.model.RowSlot
+import org.fireescape.plugin.contentrows.ContentRowsContract
+import org.fireescape.plugin.contentrows.IContentRows
 import org.fireescape.plugin.launchsource.ILaunchSource
 import org.fireescape.plugin.launchsource.LaunchSourceContract
 import org.fireescape.plugin.wallpaper.IWallpaper
@@ -51,6 +53,7 @@ import java.time.ZonedDateTime
 class MainActivity : ComponentActivity() {
     private var apps by mutableStateOf<List<AppEntry>>(emptyList())
     private var pluginShelves by mutableStateOf<List<Shelf>>(emptyList())
+    private var contentShelves by mutableStateOf<List<Shelf>>(emptyList())
     private var theme by mutableStateOf(HomeTheme.Default)
     private var packRows by mutableStateOf<List<RowSlot>>(emptyList())
     private var wallpaperImage by mutableStateOf<ImageBitmap?>(null)
@@ -70,6 +73,7 @@ class MainActivity : ComponentActivity() {
             // Installs and removals refresh the rows and wallpaper without a restart.
             apps = InstalledApps.load(packageManager, packageName)
             reloadPluginShelves()
+            reloadContentShelves()
             reloadWallpaper()
         }
     }
@@ -112,6 +116,7 @@ class MainActivity : ComponentActivity() {
         registerReceiver(themeReceiver, IntentFilter(ACTION_SELECT_THEME), Context.RECEIVER_EXPORTED)
         registerReceiver(wallpaperReceiver, IntentFilter(ACTION_SELECT_WALLPAPER), Context.RECEIVER_EXPORTED)
         reloadPluginShelves()
+        reloadContentShelves()
         reloadWallpaper()
         setContent {
             setupVersion // recompute the shelves when the schedule setup changes
@@ -167,7 +172,8 @@ class MainActivity : ComponentActivity() {
     /** Slots in display order: saved setups first, then any new defaults. */
     private fun currentSlots(): List<String> {
         val saved = scheduleStore.setups().map { it.slot }
-        val defaults = packRows.map { it.slot }.ifEmpty { listOf("apps", "launchsource") }
+        val defaults = packRows.map { it.slot }
+            .ifEmpty { listOf("apps", "launchsource", "content") }
         return (saved + defaults.filter { it !in saved }).distinct()
     }
 
@@ -321,6 +327,7 @@ class MainActivity : ComponentActivity() {
         val shelfBySlot = buildMap {
             put("apps", appsShelf)
             pluginShelves.firstOrNull()?.let { put("launchsource", it) }
+            contentShelves.firstOrNull()?.let { put("content", it) }
         }
         val bindings = currentBindings()
         val now = ZonedDateTime.now()
@@ -351,6 +358,70 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             pluginShelves = withContext(Dispatchers.IO) { loadLaunchSourceShelves() }
         }
+    }
+
+    private fun reloadContentShelves() {
+        lifecycleScope.launch {
+            contentShelves = withContext(Dispatchers.IO) { loadContentRowShelves() }
+        }
+    }
+
+    /**
+     * Content-rows plugins become shelves (M2.3). Cards carry required credit text and
+     * the launcher displays it; card intents are fetched and started only when the user
+     * selects a card. A bad provider is skipped, never fatal.
+     */
+    private fun loadContentRowShelves(): List<Shelf> {
+        val locale = resources.configuration.locales.get(0).toLanguageTag()
+        return host.discover()
+            .filter { it.descriptor.api == ContentRowsContract.API && it.compatible }
+            .mapNotNull { plugin ->
+                if (!host.bind(plugin)) return@mapNotNull null
+                try {
+                    val cards = ContentRowsContract.validateCards(
+                        host.call(plugin) { IContentRows.Stub.asInterface(it).cards(locale) },
+                    )
+                    if (cards.isEmpty()) return@mapNotNull null
+                    Shelf(
+                        title = plugin.descriptor.displayName,
+                        tiles = cards.map { card ->
+                            val image = if (card.hasImage) {
+                                host.call(plugin) { IContentRows.Stub.asInterface(it).openImage(card.id) }
+                                    ?.use { pfd ->
+                                        BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor)
+                                            ?.asImageBitmap()
+                                    }
+                            } else {
+                                null
+                            }
+                            HomeTile(
+                                label = card.title,
+                                image = image,
+                                credit = card.credit.ifBlank { null },
+                                tag = "cr_${plugin.descriptor.packageName}_${card.id}",
+                                onClick = {
+                                    lifecycleScope.launch {
+                                        try {
+                                            val intent = withContext(Dispatchers.IO) {
+                                                host.call(plugin) {
+                                                    IContentRows.Stub.asInterface(it).intentFor(card.id)
+                                                }
+                                            }
+                                            if (intent != null) {
+                                                startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                            }
+                                        } catch (e: Exception) {
+                                            android.util.Log.w("FireEscape", "content-row open failed", e)
+                                        }
+                                    }
+                                },
+                            )
+                        },
+                    )
+                } catch (e: Exception) {
+                    null
+                }
+            }
     }
 
     /** Launch-source plugins become shelves; a bad source is skipped, never fatal. */

@@ -55,4 +55,13 @@ class KitTest {
         )
         assertTrue(report.render(), report.passed)
     }
+
+    @Test
+    fun referenceContentRowsPassesEveryRule() {
+        val refPkg = "org.fireescape.reference.contentrows"
+        val report = MockHost(target).checkContentRowsContract(
+            ComponentName(refPkg, "$refPkg.FeaturedCardsService"),
+        )
+        assertTrue(report.render(), report.passed)
+    }
 }

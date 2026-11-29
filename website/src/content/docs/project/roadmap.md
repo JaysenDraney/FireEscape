@@ -34,7 +34,7 @@ Each phase is split into milestones. A milestone is small enough to review in a 
 | [M1.4](#m14-wallpaper-providers) | Wallpaper providers (Tier 1) | Done |
 | [M1.5](#m15-first-alpha-release) | First alpha release | Partial |
 | **Phase 2: The home screen** | | |
-| [M2.1](#m21-row-bindings-and-priority-schedules) | Row bindings and priority schedules | Not started |
+| [M2.1](#m21-row-bindings-and-priority-schedules) | Row bindings and priority schedules | Done |
 | [M2.2](#m22-row-setup-with-the-remote) | Row setup with the remote, manual override, time scrubber | Not started |
 | [M2.3](#m23-content-rows) | Content rows (Tier 2) | Not started |
 | [M2.4](#m24-catalog-providers-and-search) | Catalog providers and search (Tier 2) | Not started |
@@ -331,17 +331,19 @@ build fleet yet (decision log D34). Phase 2 does not depend on this milestone.
 
 #### M2.1 Row bindings and priority schedules
 
+**Status: Done** (pull request #21).
+
 **Delivers:** the rules in [Rows, priorities and schedules](/concepts/rows-and-schedules/), built into the core.
 
 **Depends on:** M0.3, M1.3 (row slots).
 
 **Acceptance criteria**
 
-- [ ] Rows fill from bindings in priority order.
-- [ ] Bindings below the last row are not asked for anything.
-- [ ] Confidence only skips rows below a floor, breaks ties and orders titles. It never outranks priority.
-- [ ] Schedule rules switch priority at the right time, including at midnight and across clock changes for daylight saving.
-- [ ] Rows far below the screen are asked only when scrolled near.
+- [x] Rows fill from bindings in priority order.
+- [x] Bindings below the last row are not asked for anything.
+- [x] Confidence only skips rows below a floor, breaks ties and orders titles. It never outranks priority.
+- [x] Schedule rules switch priority at the right time, including at midnight and across clock changes for daylight saving.
+- [x] Rows far below the screen are asked only when scrolled near.
 
 **Tests**
 

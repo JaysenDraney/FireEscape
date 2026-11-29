@@ -31,12 +31,17 @@ import org.fireescape.launcher.apps.InstalledApps
 import org.fireescape.launcher.packs.ThemeManager
 import org.fireescape.launcher.plugin.PluginHost
 import org.fireescape.launcher.settings.SettingsStore
+import org.fireescape.model.Layout
+import org.fireescape.model.PrioritySchedule
+import org.fireescape.model.RowBinding
+import org.fireescape.model.RowFiller
 import org.fireescape.model.RowSlot
 import org.fireescape.plugin.launchsource.ILaunchSource
 import org.fireescape.plugin.launchsource.LaunchSourceContract
 import org.fireescape.plugin.wallpaper.IWallpaper
 import org.fireescape.plugin.wallpaper.WallpaperContract
 import java.io.File
+import java.time.ZonedDateTime
 
 class MainActivity : ComponentActivity() {
     private var apps by mutableStateOf<List<AppEntry>>(emptyList())
@@ -197,8 +202,13 @@ class MainActivity : ComponentActivity() {
             },
         )
         if (packRows.isEmpty()) return listOf(appsShelf) + pluginShelves
-        return packRows.mapNotNull { row ->
-            when (row.slot) {
+        // M2.1: row slots become bindings; the core engine orders them by priority.
+        val bindings = packRows.mapIndexed { index, row ->
+            RowBinding(row.slot, row.slot, row.slot, PrioritySchedule(index + 1))
+        }
+        val filled = RowFiller.fill(Layout(-1), bindings, emptyMap(), ZonedDateTime.now())
+        return filled.rows.mapNotNull { row ->
+            when (row.binding.id) {
                 "apps" -> appsShelf
                 "launchsource" -> pluginShelves.firstOrNull()
                 else -> null

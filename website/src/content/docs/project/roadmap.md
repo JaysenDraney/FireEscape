@@ -31,7 +31,7 @@ Each phase is split into milestones. A milestone is small enough to review in a 
 | [M1.1](#m11-installed-apps) | Installed apps as the built-in launch source | Done |
 | [M1.2](#m12-launch-sources-api) | Launch sources API and reference plugin | Done |
 | [M1.3](#m13-theme-and-layout-packs) | Theme and layout packs (Tier 0) | Done |
-| [M1.4](#m14-wallpaper-providers) | Wallpaper providers (Tier 1) | Not started |
+| [M1.4](#m14-wallpaper-providers) | Wallpaper providers (Tier 1) | Done |
 | [M1.5](#m15-first-alpha-release) | First alpha release | Not started |
 | **Phase 2: The home screen** | | |
 | [M2.1](#m21-row-bindings-and-priority-schedules) | Row bindings and priority schedules | Not started |
@@ -293,17 +293,19 @@ On the Google TV emulator image the system launcher keeps HOME while its process
 
 #### M1.4 Wallpaper providers
 
+**Status: Done** (pull request #19).
+
 **Delivers:** the Wallpaper providers class, a reference plugin, and video backgrounds played with Media3.
 
-**Depends on:** M0.5, M0.6, M0.8. Waits on the open decision about compatibility with existing wallpaper plugins.
+**Depends on:** M0.5, M0.6, M0.8. The compatibility question is decided (decision log D29): own wallpaper/1 now, Projectivy-compatible adapter post-M2.
 
 **Acceptance criteria**
 
-- [ ] The class contract is published.
-- [ ] Still and video wallpapers both work.
-- [ ] If the provider fails or returns nothing, the launcher falls back to the theme background.
-- [ ] Declared network use is shown on the permission screen.
-- [ ] The reference plugin passes the conformance kit.
+- [x] The class contract is published.
+- [x] Still and video wallpapers both work.
+- [x] If the provider fails or returns nothing, the launcher falls back to the theme background.
+- [x] Declared network use is shown on the permission screen.
+- [x] The reference plugin passes the conformance kit.
 
 **Tests:** L1 provider response parsing, L3 home screen with a still wallpaper and with the fallback, L4 reference plugin installed, then killed, and the fallback shown.
 

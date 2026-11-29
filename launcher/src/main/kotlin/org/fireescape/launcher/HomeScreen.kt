@@ -221,6 +221,7 @@ fun Tile(
     onFocus: (String) -> Unit = {},
 ) {
     var focused by remember { mutableStateOf(false) }
+    var longPressFired by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
             .testTag(tag)
@@ -238,15 +239,27 @@ fun Tile(
             }
             .focusRequester(requester)
             .semantics { onClick { tile.onClick?.invoke(); true } }
-            // D-pad Select activates the tile, like a TV remote's OK button.
+            // D-pad Select activates the tile; holding Select (key repeats) opens the
+            // row editor, like a TV remote's OK button.
             .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown &&
-                    (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter)
-                ) {
-                    tile.onClick?.invoke()
-                    true
-                } else {
-                    false
+                val isSelect = event.key == Key.Enter || event.key == Key.NumPadEnter ||
+                    event.key == Key.DirectionCenter
+                when {
+                    !isSelect -> false
+                    event.type == KeyEventType.KeyDown &&
+                        (event.nativeKeyEvent.repeatCount >= 1 || event.nativeKeyEvent.isLongPress) -> {
+                        if (!longPressFired) {
+                            longPressFired = true
+                            tile.onLongClick?.invoke()
+                        }
+                        true
+                    }
+                    event.type == KeyEventType.KeyDown -> true
+                    else -> {
+                        if (!longPressFired) tile.onClick?.invoke()
+                        longPressFired = false
+                        true
+                    }
                 }
             }
             .focusable(),

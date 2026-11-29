@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reference wallpaper plugin (M1.4): still and video media behind the home screen. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false" />
+
+    <application
+        android:allowBackup="false"
+        android:label="Reference Wallpaper">
+        <service
+            android:name=".ReferenceWallpaperService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.fireescape.plugin.WALLPAPER" />
+            </intent-filter>
+            <meta-data
+                android:name="fireescape.api"
+                android:value="wallpaper/1" />
+            <meta-data
+                android:name="fireescape.capabilities"
+                android:value="" />
+            <meta-data
+                android:name="fireescape.source"
+                android:value="https://github.com/JaysenDraney/FireEscape" />
+        </service>
+        <!-- Declares network use so the permission screen's label is exercisable. -->
+        <service
+            android:name=".NetworkWallpaperService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.fireescape.plugin.WALLPAPER" />
+            </intent-filter>
+            <meta-data
+                android:name="fireescape.api"
+                android:value="wallpaper/1" />
+            <meta-data
+                android:name="fireescape.capabilities"
+                android:value="network" />
+            <meta-data
+                android:name="fireescape.source"
+                android:value="https://github.com/JaysenDraney/FireEscape" />
+        </service>
+    </application>
+</manifest>

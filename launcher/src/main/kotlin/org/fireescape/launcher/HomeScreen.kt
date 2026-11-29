@@ -33,8 +33,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.Player
+import androidx.media3.ui.PlayerView
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,15 +55,48 @@ import androidx.tv.material3.Text
  * Tier 0 theme pack; switching packs recomposes without a restart.
  */
 @Composable
-fun HomeScreen(shelves: List<Shelf>, theme: HomeTheme = HomeTheme.Default) {
+fun HomeScreen(
+    shelves: List<Shelf>,
+    theme: HomeTheme = HomeTheme.Default,
+    wallpaperImage: ImageBitmap? = null,
+    wallpaperPlayer: Player? = null,
+) {
     when (val content = HomeContent.from(shelves)) {
-        HomeContent.Empty -> EmptyHome(theme)
-        is HomeContent.Shelves -> ShelvesHome(content.shelves, theme)
+        HomeContent.Empty -> EmptyHome(theme, wallpaperImage, wallpaperPlayer)
+        is HomeContent.Shelves -> ShelvesHome(content.shelves, theme, wallpaperImage, wallpaperPlayer)
+    }
+}
+
+/** The wallpaper layer: a provider's still or video, above the theme background. */
+@Composable
+private fun WallpaperLayer(wallpaperImage: ImageBitmap?, wallpaperPlayer: Player?) {
+    if (wallpaperImage != null) {
+        Image(
+            bitmap = wallpaperImage,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+        )
+    }
+    if (wallpaperPlayer != null) {
+        AndroidView(
+            factory = { context ->
+                PlayerView(context).apply {
+                    useController = false
+                    player = wallpaperPlayer
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }
 
 @Composable
-private fun EmptyHome(theme: HomeTheme) {
+private fun EmptyHome(
+    theme: HomeTheme,
+    wallpaperImage: ImageBitmap?,
+    wallpaperPlayer: Player?,
+) {
     Box(
         modifier = Modifier
             .testTag("empty_state")
@@ -75,6 +112,7 @@ private fun EmptyHome(theme: HomeTheme) {
                 contentScale = ContentScale.Crop,
             )
         }
+        WallpaperLayer(wallpaperImage, wallpaperPlayer)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -91,7 +129,12 @@ private fun EmptyHome(theme: HomeTheme) {
 }
 
 @Composable
-private fun ShelvesHome(shelves: List<Shelf>, theme: HomeTheme) {
+private fun ShelvesHome(
+    shelves: List<Shelf>,
+    theme: HomeTheme,
+    wallpaperImage: ImageBitmap?,
+    wallpaperPlayer: Player?,
+) {
     var lastFocused by rememberSaveable { mutableStateOf("tile_0_0") }
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -117,6 +160,7 @@ private fun ShelvesHome(shelves: List<Shelf>, theme: HomeTheme) {
                 contentScale = ContentScale.Crop,
             )
         }
+        WallpaperLayer(wallpaperImage, wallpaperPlayer)
         Column(
             modifier = Modifier
                 .fillMaxSize()

@@ -28,3 +28,6 @@ include(":conformance-kit")
 
 // M1.2: reference launch-source plugin.
 include(":reference-launch-source")
+
+// M1.4: reference wallpaper plugin.
+include(":reference-wallpaper")

@@ -13,7 +13,7 @@ every layer is tested, including instrumented tests on a Google TV emulator in C
 
 ## Roadmap tracker
 
-14 of 26 milestones done, one partial. Statuses mirror the [roadmap](../roadmap/); each
+15 of 26 milestones done, one partial. Statuses mirror the [roadmap](../roadmap/); each
 done milestone links to its pull request.
 
 | Phase | Milestone | Status | Pull request |
@@ -33,8 +33,8 @@ done milestone links to its pull request.
 | | M1.5 First alpha release | 🟨 Partial | [#20](https://github.com/JaysenDraney/FireEscape/pull/20) |
 | M2 · The home screen | M2.1 Row bindings and priority schedules | ✅ Done | [#21](https://github.com/JaysenDraney/FireEscape/pull/21) |
 | | M2.2 Row setup with the remote | ✅ Done | [#23](https://github.com/JaysenDraney/FireEscape/pull/23) |
-| | M2.3 Content rows (Tier 2) | 🔄 In review | see [pull requests](https://github.com/JaysenDraney/FireEscape/pulls) |
-| | M2.4 Catalog providers and search | ⬜ Not started | — |
+| | M2.3 Content rows (Tier 2) | ✅ Done | [#24](https://github.com/JaysenDraney/FireEscape/pull/24) |
+| | M2.4 Catalog providers and search | 🔄 In review | [#25](https://github.com/JaysenDraney/FireEscape/pull/25) |
 | | M2.5 Availability resolvers | ⬜ Not started | — |
 | | M2.6 Local recommendation providers, hero slot | ⬜ Not started | — |
 | | M2.7 Widgets | ⬜ Not started | — |
@@ -52,14 +52,15 @@ done milestone links to its pull request.
 - **L2 — Compose behavior (Robolectric):** 30+ tests for D-pad focus, edges, focus
   restore, empty states, permission, index and row-editing screens — all driven with
   D-pad, Select, long-press Select and Back only.
-- **L3 — screenshots:** 20 committed baselines (home, empty home, four permission tiers,
+- **L3 — screenshots:** 21 committed baselines (home, empty home, four permission tiers,
   app and plugin rows, wallpapers, both theme packs, row schedules at three times, the
-  row editor and scrubber, a content row with credit text), reviewed in pull requests.
-- **L4 — emulator:** 28 instrumented tests, green locally and in GitHub Actions on a
+  row editor and scrubber, a content row with credit text, and search results),
+  reviewed in pull requests.
+- **L4 — emulator:** 30 instrumented tests, green locally and in GitHub Actions on a
   headless Google TV API 36 emulator: plugin transport, HOME behavior, settings survival
   across a real process kill, grant delivery/withdrawal, index install and wrong-key
-  refusal, launch sources, wallpapers, theme packs, row editing, content rows, and the
-  conformance kit against good and broken samples.
+  refusal, launch sources, wallpapers, theme packs, row editing, content rows, search,
+  and the conformance kit against good and broken samples.
 
 Decisions are recorded as ADRs
 ([0001–0005](https://github.com/JaysenDraney/FireEscape/tree/main/docs/adr)), all accepted.
@@ -94,6 +95,6 @@ covered by the screen's behavior tests.
 
 ## What's next
 
-Phase 2 continues with **M2.4 — catalog providers and search**: browsing and search over
-the titles plugins supply, with the user's own keys for any provider that needs one.
+Phase 2 continues with **M2.5 — availability resolvers**: where a title can be watched
+and how to open it, so selecting a search result can reach the right app at the title.
 See the [roadmap](../roadmap/) for acceptance criteria.

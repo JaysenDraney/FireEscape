@@ -28,6 +28,10 @@ android {
         compose = true
     }
 
+    // The release workflow sets TEST_BUILD_TYPE=release so the L4 suite runs against
+    // the signed release build (connectedReleaseAndroidTest).
+    testBuildType = if (System.getenv("TEST_BUILD_TYPE") == "release") "release" else "debug"
+
     // Alpha signing comes from CI secrets via env; the key never lives in the repo.
     signingConfigs {
         create("alpha") {

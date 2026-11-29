@@ -64,4 +64,13 @@ class KitTest {
         )
         assertTrue(report.render(), report.passed)
     }
+
+    @Test
+    fun referenceCatalogPassesEveryRule() {
+        val refPkg = "org.fireescape.reference.catalog"
+        val report = MockHost(target).checkCatalogContract(
+            ComponentName(refPkg, "$refPkg.SampleCatalogService"),
+        )
+        assertTrue(report.render(), report.passed)
+    }
 }

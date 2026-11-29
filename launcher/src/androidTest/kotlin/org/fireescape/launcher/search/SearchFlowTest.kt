@@ -1,0 +1,71 @@
+package org.fireescape.launcher.search
+
+import android.os.ParcelFileDescriptor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.fireescape.launcher.MainActivity
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * M2.4 L4: search opens from the home screen, is typed on the on-screen keyboard with
+ * the D-pad, and shows the reference catalog plugin's answers; Back returns home.
+ */
+@RunWith(AndroidJUnit4::class)
+class SearchFlowTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun searchOpensTypesAndShowsProviderResults() {
+        rule.waitUntil(15_000) {
+            rule.onAllNodesWithTag("search_entry").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithTag("search_entry").requestFocus()
+        rule.onNodeWithTag("search_entry").performKeyInput { pressKey(Key.Enter) }
+
+        rule.waitUntil(10_000) {
+            rule.onAllNodesWithTag("key_a").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        for (key in listOf("m", "o", "o", "n")) {
+            rule.onNodeWithTag("key_$key").requestFocus()
+            rule.onNodeWithTag("key_$key").performKeyInput { pressKey(Key.Enter) }
+        }
+
+        rule.waitUntil(10_000) {
+            rule.onAllNodesWithText("A Trip to the Moon").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        shell("input keyevent 4")
+        rule.waitUntil(10_000) {
+            rule.onAllNodesWithTag("key_a").fetchSemanticsNodes().isEmpty()
+        }
+        assertTrue(
+            "Back did not return to the launcher; focus=${currentFocus()}",
+            currentFocus().contains("org.fireescape.launcher/org.fireescape.launcher.MainActivity"),
+        )
+    }
+
+    private fun currentFocus(): String =
+        shell("dumpsys window").lines().firstOrNull { it.contains("mCurrentFocus") } ?: "none"
+
+    private fun shell(command: String): String {
+        val pfd = instrumentation.uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes().decodeToString() }
+    }
+}

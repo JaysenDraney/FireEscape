@@ -27,6 +27,10 @@
         <intent>
             <action android:name="org.fireescape.plugin.CONTENT_ROWS" />
         </intent>
+        <!-- M2.4: catalog plugins. -->
+        <intent>
+            <action android:name="org.fireescape.plugin.CATALOG" />
+        </intent>
         <!-- M1.4: wallpaper plugins. -->
         <intent>
             <action android:name="org.fireescape.plugin.WALLPAPER" />
@@ -58,5 +62,8 @@
         <activity
             android:name=".plugin.IndexActivity"
             android:exported="true" />
+        <activity
+            android:name=".search.SearchActivity"
+            android:exported="false" />
     </application>
 </manifest>

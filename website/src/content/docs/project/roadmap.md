@@ -32,7 +32,7 @@ Each phase is split into milestones. A milestone is small enough to review in a 
 | [M1.2](#m12-launch-sources-api) | Launch sources API and reference plugin | Done |
 | [M1.3](#m13-theme-and-layout-packs) | Theme and layout packs (Tier 0) | Done |
 | [M1.4](#m14-wallpaper-providers) | Wallpaper providers (Tier 1) | Done |
-| [M1.5](#m15-first-alpha-release) | First alpha release | Not started |
+| [M1.5](#m15-first-alpha-release) | First alpha release | Partial |
 | **Phase 2: The home screen** | | |
 | [M2.1](#m21-row-bindings-and-priority-schedules) | Row bindings and priority schedules | Not started |
 | [M2.2](#m22-row-setup-with-the-remote) | Row setup with the remote, manual override, time scrubber | Not started |
@@ -311,14 +311,18 @@ On the Google TV emulator image the system launcher keeps HOME while its process
 
 #### M1.5 First alpha release
 
+**Status: Partial** (pull request #20). The CI-signed release and the install docs are
+delivered; the week on a real Google TV device is still open — no TV hardware in the
+build fleet yet (decision log D34). Phase 2 does not depend on this milestone.
+
 **Delivers:** a signed alpha APK that someone can install and use as their home screen.
 
 **Depends on:** M1.1 to M1.4.
 
 **Acceptance criteria**
 
-- [ ] A release build is produced by CI and signed. The signing key is not in the repository.
-- [ ] Install and setup instructions are on the docs site.
+- [x] A release build is produced by CI and signed. The signing key is not in the repository.
+- [x] Install and setup instructions are on the docs site.
 - [ ] The launcher has been used as the home screen on at least one real Google TV device for a week without a crash or a lost-focus bug.
 
 **Tests:** the full L1 to L4 suite on the release build, and the manual week on a device.

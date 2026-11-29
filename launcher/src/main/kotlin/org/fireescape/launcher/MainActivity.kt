@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
     private var wallpaperPlayer by mutableStateOf<Player?>(null)
     private var wallpaperPfd: ParcelFileDescriptor? = null
     private var wallpaperPackage: String? = null
+    private var askLimit by mutableStateOf(2)
     private lateinit var host: PluginHost
     private lateinit var themes: ThemeManager
 
@@ -107,6 +108,7 @@ class MainActivity : ComponentActivity() {
                 theme = theme,
                 wallpaperImage = wallpaperImage,
                 wallpaperPlayer = wallpaperPlayer,
+                onNearEnd = { askLimit += 2 },
             )
         }
     }
@@ -206,7 +208,7 @@ class MainActivity : ComponentActivity() {
         val bindings = packRows.mapIndexed { index, row ->
             RowBinding(row.slot, row.slot, row.slot, PrioritySchedule(index + 1))
         }
-        val filled = RowFiller.fill(Layout(-1), bindings, emptyMap(), ZonedDateTime.now())
+        val filled = RowFiller.fill(Layout(askLimit), bindings, emptyMap(), ZonedDateTime.now())
         return filled.rows.mapNotNull { row ->
             when (row.binding.id) {
                 "apps" -> appsShelf

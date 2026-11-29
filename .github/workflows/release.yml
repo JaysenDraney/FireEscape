@@ -13,6 +13,11 @@ jobs:
   alpha:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      ALPHA_KEYSTORE_PASSWORD: ${{ secrets.ALPHA_KEYSTORE_PASSWORD }}
+      ALPHA_KEY_ALIAS: ${{ secrets.ALPHA_KEY_ALIAS }}
+      ALPHA_KEY_PASSWORD: ${{ secrets.ALPHA_KEY_PASSWORD }}
+      TEST_BUILD_TYPE: release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,10 +42,6 @@ jobs:
           echo "ALPHA_KEYSTORE_PATH=$RUNNER_TEMP/alpha.jks" >> "$GITHUB_ENV"
 
       - name: Build signed release
-        env:
-          ALPHA_KEYSTORE_PASSWORD: ${{ secrets.ALPHA_KEYSTORE_PASSWORD }}
-          ALPHA_KEY_ALIAS: ${{ secrets.ALPHA_KEY_ALIAS }}
-          ALPHA_KEY_PASSWORD: ${{ secrets.ALPHA_KEY_PASSWORD }}
         run: ./gradlew :launcher:assembleRelease --stacktrace
 
       - name: Verify signature

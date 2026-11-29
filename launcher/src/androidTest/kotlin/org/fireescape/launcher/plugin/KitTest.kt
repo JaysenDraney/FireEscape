@@ -46,4 +46,13 @@ class KitTest {
         )
         assertTrue(report.render(), report.passed)
     }
+
+    @Test
+    fun referenceWallpaperPassesEveryRule() {
+        val refPkg = "org.fireescape.reference.wallpaper"
+        val report = MockHost(target).checkWallpaperContract(
+            ComponentName(refPkg, "$refPkg.ReferenceWallpaperService"),
+        )
+        assertTrue(report.render(), report.passed)
+    }
 }

@@ -8,6 +8,8 @@ import android.os.IBinder
 import org.fireescape.plugin.launchsource.ILaunchSource
 import org.fireescape.plugin.launchsource.LaunchSourceContract
 import org.fireescape.plugin.spike.ISpikePlugin
+import org.fireescape.plugin.wallpaper.IWallpaper
+import org.fireescape.plugin.wallpaper.WallpaperContract
 import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -128,6 +130,60 @@ class MockHost(private val context: Context) {
                 if (intent != null) RuleResult("intentFor", true, "first item yields an intent")
                 else RuleResult("intentFor", false, "first item yielded no intent within ${timeoutMs}ms"),
             )
+        } finally {
+            context.unbindService(connection)
+        }
+        return ConformanceReport(component.flattenToShortString(), results)
+    }
+
+    /** Checks the wallpaper/1 contract. The kit decodes nothing and plays nothing. */
+    fun checkWallpaperContract(component: ComponentName, timeoutMs: Long = 5_000): ConformanceReport {
+        val results = mutableListOf<RuleResult>()
+        var binder: IBinder? = null
+        val latch = CountDownLatch(1)
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName, service: IBinder) {
+                binder = service
+                latch.countDown()
+            }
+
+            override fun onServiceDisconnected(name: ComponentName) {
+                binder = null
+            }
+        }
+        val bound = context.bindService(
+            Intent().setComponent(component), connection, Context.BIND_AUTO_CREATE,
+        )
+        val connected = bound && latch.await(5, TimeUnit.SECONDS)
+        results.add(
+            RuleResult("bind", connected, if (connected) "service connected" else "service did not connect"),
+        )
+        if (!connected) {
+            if (bound) context.unbindService(connection)
+            return ConformanceReport(component.flattenToShortString(), results)
+        }
+        try {
+            val plugin = IWallpaper.Stub.asInterface(binder)
+            val version = timed(timeoutMs) { plugin.pluginApiVersion }
+            results.add(
+                if (version == 1) RuleResult("api-version", true, "declared wallpaper/1, reported 1")
+                else RuleResult("api-version", false, "declared wallpaper/1 but reported $version"),
+            )
+            val items = timed(timeoutMs) { plugin.media() }
+            val itemsOk = items != null && items.isNotEmpty() && runCatching {
+                WallpaperContract.validateMedia(items)
+            }.isSuccess
+            results.add(
+                if (itemsOk) RuleResult("media", true, "${items!!.size} valid media items")
+                else RuleResult("media", false, "missing, empty or invalid media list within ${timeoutMs}ms"),
+            )
+            val pfd = if (itemsOk) timed(timeoutMs) { plugin.openMedia(items!![0].id) } else null
+            val bytesOk = pfd != null && pfd.statSize > 0
+            results.add(
+                if (bytesOk) RuleResult("openMedia", true, "first item yields ${pfd!!.statSize} bytes")
+                else RuleResult("openMedia", false, "first item yielded no bytes within ${timeoutMs}ms"),
+            )
+            pfd?.close()
         } finally {
             context.unbindService(connection)
         }

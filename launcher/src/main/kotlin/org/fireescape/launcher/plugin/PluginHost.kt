@@ -39,6 +39,9 @@ class PluginHost(context: Context) {
     private val connections = ConcurrentHashMap<ComponentName, ServiceConnection>()
     private val binders = ConcurrentHashMap<ComponentName, IBinder>()
 
+    /** Notified when a bound plugin's process dies, so callers can fall back. */
+    var onDisconnected: ((ComponentName) -> Unit)? = null
+
     /** All validated declarations, compatible or not. Malformed declarations are skipped. */
     fun discover(): List<InstalledPlugin> {
         val pm = appContext.packageManager
@@ -80,6 +83,7 @@ class PluginHost(context: Context) {
 
             override fun onServiceDisconnected(name: ComponentName) {
                 binders.remove(name)
+                onDisconnected?.invoke(name)
             }
         }
         connections[component] = connection
@@ -150,6 +154,8 @@ class PluginHost(context: Context) {
         val CONTRACTS = listOf(
             PluginContract("spike", "org.fireescape.plugin.SPIKE", 500),
             PluginContract("launchsource", "org.fireescape.plugin.LAUNCH_SOURCE", 2_000),
+            // 5 s: the reference plugin encodes its sample video on first use.
+            PluginContract("wallpaper", "org.fireescape.plugin.WALLPAPER", 5_000),
         )
     }
 }

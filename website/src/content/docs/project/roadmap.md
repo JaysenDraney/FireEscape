@@ -35,7 +35,7 @@ Each phase is split into milestones. A milestone is small enough to review in a 
 | [M1.5](#m15-first-alpha-release) | First alpha release | Partial |
 | **Phase 2: The home screen** | | |
 | [M2.1](#m21-row-bindings-and-priority-schedules) | Row bindings and priority schedules | Done |
-| [M2.2](#m22-row-setup-with-the-remote) | Row setup with the remote, manual override, time scrubber | Not started |
+| [M2.2](#m22-row-setup-with-the-remote) | Row setup with the remote, manual override, time scrubber | Done |
 | [M2.3](#m23-content-rows) | Content rows (Tier 2) | Not started |
 | [M2.4](#m24-catalog-providers-and-search) | Catalog providers and search (Tier 2) | Not started |
 | [M2.5](#m25-availability-resolvers) | Availability resolvers (Tier 2) | Not started |
@@ -353,15 +353,17 @@ build fleet yet (decision log D34). Phase 2 does not depend on this milestone.
 
 #### M2.2 Row setup with the remote
 
+**Status: Done** (pull request #23).
+
 **Delivers:** long-press row editing, the manual override picker and the time scrubber.
 
-**Depends on:** M2.1. Waits on the open decision on manual override length.
+**Depends on:** M2.1. The override-length decision is made (decision log D37): an override lasts until the next schedule change.
 
 **Acceptance criteria**
 
-- [ ] Every setting from the concepts page can be changed with the D-pad, Select, long-press Select and Back.
-- [ ] A manual override lasts as long as the decision on override length says.
-- [ ] The time scrubber shows which bindings take the rows at the chosen time, and it matches what M2.1 computes.
+- [x] Every setting from the concepts page can be changed with the D-pad, Select, long-press Select and Back.
+- [x] A manual override lasts as long as the decision on override length says.
+- [x] The time scrubber shows which bindings take the rows at the chosen time, and it matches what M2.1 computes.
 
 **Tests:** L1 override expiry, L2 every editing screen with D-pad keys only, L3 each editing screen and the scrubber at two times.
 

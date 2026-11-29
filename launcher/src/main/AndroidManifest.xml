@@ -14,6 +14,11 @@
         <intent>
             <action android:name="org.fireescape.plugin.SPIKE" />
         </intent>
+        <!-- M1.1: the built-in launch source lists every app with a TV launcher entry. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+        </intent>
     </queries>
 
     <application

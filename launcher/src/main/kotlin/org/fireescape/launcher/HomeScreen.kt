@@ -1,5 +1,6 @@
 package org.fireescape.launcher
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -28,7 +29,16 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -99,7 +109,7 @@ private fun ShelvesHome(shelves: List<Shelf>) {
         shelves.forEachIndexed { rowIndex, shelf ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(shelf.title, style = MaterialTheme.typography.titleMedium, color = Color.White)
-                if (shelf.tileCount == 0) {
+                if (shelf.tiles.isEmpty()) {
                     Text(
                         "Nothing here yet",
                         modifier = Modifier.testTag("shelf_empty_$rowIndex"),
@@ -111,10 +121,11 @@ private fun ShelvesHome(shelves: List<Shelf>) {
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        repeat(shelf.tileCount) { column ->
-                            val tag = "tile_${rowIndex}_$column"
+                        shelf.tiles.forEachIndexed { column, tile ->
+                            val tag = tile.tag ?: "tile_${rowIndex}_$column"
                             Tile(
                                 tag = tag,
+                                tile = tile,
                                 requester = requesters.getOrPut(tag) { FocusRequester() },
                                 onFocus = { lastFocused = it },
                             )
@@ -129,6 +140,7 @@ private fun ShelvesHome(shelves: List<Shelf>) {
 @Composable
 fun Tile(
     tag: String,
+    tile: HomeTile,
     requester: FocusRequester = remember { FocusRequester() },
     onFocus: (String) -> Unit = {},
 ) {
@@ -149,9 +161,36 @@ fun Tile(
                 if (it.isFocused) onFocus(tag)
             }
             .focusRequester(requester)
+            .semantics { onClick { tile.onClick?.invoke(); true } }
+            // D-pad Select activates the tile, like a TV remote's OK button.
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown &&
+                    (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter)
+                ) {
+                    tile.onClick?.invoke()
+                    true
+                } else {
+                    false
+                }
+            }
             .focusable(),
         contentAlignment = Alignment.Center,
     ) {
-        Text(tag, color = Color.White)
+        if (tile.image != null) {
+            Image(
+                bitmap = tile.image,
+                contentDescription = tile.label,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            Text(
+                tile.label,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(8.dp),
+            )
+        }
     }
 }

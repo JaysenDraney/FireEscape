@@ -28,7 +28,7 @@ Each phase is split into milestones. A milestone is small enough to review in a 
 | [M0.7](#m07-default-plugin-index) | Default plugin index | Done |
 | [M0.8](#m08-conformance-kit-and-mock-host) | Conformance kit and mock host | Done |
 | **Phase 1: A usable launcher** | | |
-| [M1.1](#m11-installed-apps) | Installed apps as the built-in launch source | Not started |
+| [M1.1](#m11-installed-apps) | Installed apps as the built-in launch source | Done |
 | [M1.2](#m12-launch-sources-api) | Launch sources API and reference plugin | Not started |
 | [M1.3](#m13-theme-and-layout-packs) | Theme and layout packs (Tier 0) | Not started |
 | [M1.4](#m14-wallpaper-providers) | Wallpaper providers (Tier 1) | Not started |
@@ -235,15 +235,17 @@ On the Google TV emulator image the system launcher keeps HOME while its process
 
 #### M1.1 Installed apps
 
+**Status: Done** (pull request #16).
+
 **Delivers:** installed apps on the home screen, as the built-in launch source.
 
 **Depends on:** M0.3.
 
 **Acceptance criteria**
 
-- [ ] Every app with a TV launcher entry appears, with its banner or icon.
-- [ ] Selecting an app opens it. Back from the app returns to the launcher.
-- [ ] Installing or removing an app updates the row without a restart.
+- [x] Every app with a TV launcher entry appears, with its banner or icon.
+- [x] Selecting an app opens it. Back from the app returns to the launcher.
+- [x] Installing or removing an app updates the row without a restart.
 
 **Tests**
 

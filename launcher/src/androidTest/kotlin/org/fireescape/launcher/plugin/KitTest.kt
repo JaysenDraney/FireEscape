@@ -37,4 +37,13 @@ class KitTest {
         assertEquals("api-version", failed.rule)
         assertTrue(report.render().contains("FAIL api-version"))
     }
+
+    @Test
+    fun referenceLaunchSourcePassesEveryRule() {
+        val refPkg = "org.fireescape.reference.launchsource"
+        val report = MockHost(target).checkLaunchSourceContract(
+            ComponentName(refPkg, "$refPkg.SettingsShortcutsService"),
+        )
+        assertTrue(report.render(), report.passed)
+    }
 }

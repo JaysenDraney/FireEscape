@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,10 +61,11 @@ fun HomeScreen(
     theme: HomeTheme = HomeTheme.Default,
     wallpaperImage: ImageBitmap? = null,
     wallpaperPlayer: Player? = null,
+    onNearEnd: (() -> Unit)? = null,
 ) {
     when (val content = HomeContent.from(shelves)) {
         HomeContent.Empty -> EmptyHome(theme, wallpaperImage, wallpaperPlayer)
-        is HomeContent.Shelves -> ShelvesHome(content.shelves, theme, wallpaperImage, wallpaperPlayer)
+        is HomeContent.Shelves -> ShelvesHome(content.shelves, theme, wallpaperImage, wallpaperPlayer, onNearEnd)
     }
 }
 
@@ -134,8 +136,16 @@ private fun ShelvesHome(
     theme: HomeTheme,
     wallpaperImage: ImageBitmap?,
     wallpaperPlayer: Player?,
+    onNearEnd: (() -> Unit)?,
 ) {
     var lastFocused by rememberSaveable { mutableStateOf("tile_0_0") }
+    val scrollState = rememberScrollState()
+    // Rows far below the screen are asked only when the user scrolls near them.
+    LaunchedEffect(scrollState.value, scrollState.maxValue) {
+        if (onNearEnd != null && scrollState.value >= scrollState.maxValue - 600) {
+            onNearEnd()
+        }
+    }
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -164,7 +174,7 @@ private fun ShelvesHome(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(48.dp),
             verticalArrangement = Arrangement.spacedBy(32.dp),
         ) {

@@ -7,6 +7,8 @@ data class HomeTile(
     val label: String,
     val image: ImageBitmap? = null,
     val onClick: (() -> Unit)? = null,
+    /** Long-press Select opens the row editor (M2.2). */
+    val onLongClick: (() -> Unit)? = null,
     /** Stable test tag; placeholders fall back to a positional tag. */
     val tag: String? = null,
 )

@@ -30,11 +30,16 @@ import org.fireescape.launcher.apps.AppEntry
 import org.fireescape.launcher.apps.InstalledApps
 import org.fireescape.launcher.packs.ThemeManager
 import org.fireescape.launcher.plugin.PluginHost
+import org.fireescape.launcher.rows.RowEditor
+import org.fireescape.launcher.rows.RowSetup
+import org.fireescape.launcher.rows.ScheduleStore
 import org.fireescape.launcher.settings.SettingsStore
 import org.fireescape.model.Layout
+import org.fireescape.model.OverridePolicy
 import org.fireescape.model.PrioritySchedule
 import org.fireescape.model.RowBinding
 import org.fireescape.model.RowFiller
+import org.fireescape.model.RowOverride
 import org.fireescape.model.RowSlot
 import org.fireescape.plugin.launchsource.ILaunchSource
 import org.fireescape.plugin.launchsource.LaunchSourceContract
@@ -53,8 +58,12 @@ class MainActivity : ComponentActivity() {
     private var wallpaperPfd: ParcelFileDescriptor? = null
     private var wallpaperPackage: String? = null
     private var askLimit by mutableStateOf(2)
+    private var editorRow by mutableStateOf<Int?>(null)
+    private var scrubTime by mutableStateOf(ZonedDateTime.now())
+    private var setupVersion by mutableStateOf(0)
     private lateinit var host: PluginHost
     private lateinit var themes: ThemeManager
+    private lateinit var scheduleStore: ScheduleStore
 
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -81,14 +90,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Home is the root of the task: Back never leaves the launcher.
-        onBackPressedDispatcher.addCallback(this) {}
+        // Home is the root of the task: Back closes the row editor, never leaves.
+        onBackPressedDispatcher.addCallback(this) { editorRow = null }
         host = PluginHost(this)
         host.onDisconnected = { component ->
             // A wallpaper provider that dies takes its wallpaper with it.
             if (component.packageName == wallpaperPackage) clearWallpaper("fallback")
         }
-        themes = ThemeManager(this, SettingsStore(File(filesDir, "settings.properties")))
+        val settings = SettingsStore(File(filesDir, "settings.properties"))
+        themes = ThemeManager(this, settings)
+        scheduleStore = ScheduleStore(settings)
         apps = InstalledApps.load(packageManager, packageName)
         applyTheme(themes.current())
         val filter = IntentFilter().apply {
@@ -103,15 +114,117 @@ class MainActivity : ComponentActivity() {
         reloadPluginShelves()
         reloadWallpaper()
         setContent {
+            setupVersion // recompute the shelves when the schedule setup changes
+            val editable = orderedShelves().mapIndexed { rowIndex, shelf ->
+                shelf.copy(
+                    tiles = shelf.tiles.map { tile ->
+                        tile.copy(onLongClick = {
+                            scrubTime = ZonedDateTime.now()
+                            editorRow = rowIndex
+                        })
+                    },
+                )
+            }
             HomeScreen(
-                shelves = orderedShelves(),
+                shelves = editable,
                 theme = theme,
                 wallpaperImage = wallpaperImage,
                 wallpaperPlayer = wallpaperPlayer,
                 onNearEnd = { askLimit += 2 },
             )
+            editorRow?.let { row -> RowEditorOverlay(row) }
         }
     }
+
+    @androidx.compose.runtime.Composable
+    private fun RowEditorOverlay(row: Int) {
+        val slots = currentSlots()
+        if (row >= slots.size) return
+        val slot = slots[row]
+        val setup = setupFor(slot)
+        val bindings = currentBindings()
+        val preview = RowFiller.fill(Layout(-1), allBindings(), emptyMap(), scrubTime).rows
+            .map { it.binding.label }
+        RowEditor(
+            rowLabel = slot,
+            slots = slots,
+            pinnedId = scheduleStore.overrides().firstOrNull { it.rowIndex == row }?.bindingId,
+            priority = setup.defaultPriority,
+            floor = setup.floor,
+            hidden = setup.hidden,
+            scrubTime = scrubTime,
+            previewLabels = preview,
+            onPin = { target -> togglePin(row, target, bindings) },
+            onPriorityChange = { p -> updateSetup(slot) { it.copy(defaultPriority = p) } },
+            onFloorChange = { f -> updateSetup(slot) { it.copy(floor = f) } },
+            onToggleHidden = { updateSetup(slot) { it.copy(hidden = !it.hidden) } },
+            onMove = { dir -> moveSetup(row, dir) },
+            onScrubMinutes = { minutes -> scrubTime = scrubTime.plusMinutes(minutes.toLong()) },
+            onClose = { editorRow = null },
+        )
+    }
+
+    /** Slots in display order: saved setups first, then any new defaults. */
+    private fun currentSlots(): List<String> {
+        val saved = scheduleStore.setups().map { it.slot }
+        val defaults = packRows.map { it.slot }.ifEmpty { listOf("apps", "launchsource") }
+        return (saved + defaults.filter { it !in saved }).distinct()
+    }
+
+    private fun setupFor(slot: String): RowSetup =
+        scheduleStore.setups().firstOrNull { it.slot == slot }
+            ?: RowSetup(slot, currentSlots().indexOf(slot) + 1, null, false)
+
+    private fun updateSetup(slot: String, transform: (RowSetup) -> RowSetup) {
+        val setups = currentSlots().map { setupFor(it) }.toMutableList()
+        val index = setups.indexOfFirst { it.slot == slot }
+        if (index < 0) return
+        setups[index] = transform(setups[index])
+        scheduleStore.saveSetups(setups)
+        setupVersion++
+    }
+
+    private fun moveSetup(row: Int, direction: Int) {
+        val setups = currentSlots().map { setupFor(it) }.toMutableList()
+        val target = row + direction
+        if (target < 0 || target >= setups.size) return
+        val moved = setups[row]
+        setups[row] = setups[target]
+        setups[target] = moved
+        scheduleStore.saveSetups(setups)
+        editorRow = target
+        setupVersion++
+    }
+
+    private fun togglePin(row: Int, slot: String, bindings: List<RowBinding>) {
+        val signature = OverridePolicy.signature(
+            bindings.map { it.id to RowFiller.priorityAt(it.schedule, ZonedDateTime.now()) },
+        )
+        val others = scheduleStore.overrides().filter { it.rowIndex != row }
+        val current = scheduleStore.overrides().firstOrNull { it.rowIndex == row }
+        val updated = if (current != null && current.bindingId == slot) {
+            others
+        } else {
+            others + RowOverride(row, slot, signature)
+        }
+        scheduleStore.saveOverrides(updated)
+        setupVersion++
+    }
+
+    /** Visible bindings with their stored schedules, in display order. */
+    private fun currentBindings(): List<RowBinding> =
+        currentSlots().mapNotNull { slot ->
+            val setup = setupFor(slot)
+            if (setup.hidden) return@mapNotNull null
+            RowBinding(slot, slot, slot, PrioritySchedule(setup.defaultPriority ?: 1), setup.floor)
+        }
+
+    /** All bindings including hidden ones: what the scrubber previews. */
+    private fun allBindings(): List<RowBinding> =
+        currentSlots().mapIndexed { index, slot ->
+            val setup = setupFor(slot)
+            RowBinding(slot, slot, slot, PrioritySchedule(setup.defaultPriority ?: index + 1), setup.floor)
+        }
 
     private fun reloadWallpaper(mediaId: String? = null) {
         lifecycleScope.launch {
@@ -203,25 +316,35 @@ class MainActivity : ComponentActivity() {
                 )
             },
         )
-        if (packRows.isEmpty()) return listOf(appsShelf) + pluginShelves
-        // M2.1: row slots become bindings; the core engine orders them by priority.
-        val bindings = packRows.mapIndexed { index, row ->
-            RowBinding(row.slot, row.slot, row.slot, PrioritySchedule(index + 1))
+        // M2.1/M2.2: slots become bindings; the core engine orders them by priority,
+        // then valid manual overrides pin their binding into the chosen row.
+        val shelfBySlot = buildMap {
+            put("apps", appsShelf)
+            pluginShelves.firstOrNull()?.let { put("launchsource", it) }
         }
-        val filled = RowFiller.fill(Layout(askLimit), bindings, emptyMap(), ZonedDateTime.now())
-        return filled.rows.mapNotNull { row ->
-            when (row.binding.id) {
-                "apps" -> appsShelf
-                "launchsource" -> pluginShelves.firstOrNull()
-                else -> null
+        val bindings = currentBindings()
+        val now = ZonedDateTime.now()
+        val filled = RowFiller.fill(Layout(askLimit), bindings, emptyMap(), now)
+        var order = filled.rows.map { it.binding.id }
+        val signature = OverridePolicy.signature(
+            bindings.map { it.id to RowFiller.priorityAt(it.schedule, now) },
+        )
+        scheduleStore.overrides()
+            .filter { OverridePolicy.isStillValid(it, signature) && it.bindingId in shelfBySlot }
+            .sortedBy { it.rowIndex }
+            .forEach { override ->
+                order = order.filter { it != override.bindingId }.toMutableList().also {
+                    it.add(minOf(override.rowIndex, it.size), override.bindingId)
+                }
             }
-        }.ifEmpty { listOf(appsShelf) + pluginShelves }
+        return order.mapNotNull { shelfBySlot[it] }
     }
 
     private fun applyTheme(loaded: ThemeManager.Loaded) {
         theme = HomeTheme.from(loaded.pack, loaded.image)
         packRows = loaded.pack.rows
         currentPackId = loaded.pack.id
+        setupVersion++
     }
 
     private fun reloadPluginShelves() {

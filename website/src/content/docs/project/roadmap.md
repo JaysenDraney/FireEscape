@@ -30,7 +30,7 @@ Each phase is split into milestones. A milestone is small enough to review in a 
 | **Phase 1: A usable launcher** | | |
 | [M1.1](#m11-installed-apps) | Installed apps as the built-in launch source | Done |
 | [M1.2](#m12-launch-sources-api) | Launch sources API and reference plugin | Done |
-| [M1.3](#m13-theme-and-layout-packs) | Theme and layout packs (Tier 0) | Not started |
+| [M1.3](#m13-theme-and-layout-packs) | Theme and layout packs (Tier 0) | Done |
 | [M1.4](#m14-wallpaper-providers) | Wallpaper providers (Tier 1) | Not started |
 | [M1.5](#m15-first-alpha-release) | First alpha release | Not started |
 | **Phase 2: The home screen** | | |
@@ -272,16 +272,18 @@ On the Google TV emulator image the system launcher keeps HOME while its process
 
 #### M1.3 Theme and layout packs
 
+**Status: Done** (pull request #18).
+
 **Delivers:** Tier 0 packs: colors, type, icon sets and row slot layouts as JSON with images.
 
 **Depends on:** M0.3.
 
 **Acceptance criteria**
 
-- [ ] The pack JSON Schema is published.
-- [ ] A pack that fails the schema, or contains executable content, is rejected with a clear message. The launcher keeps the current theme.
-- [ ] Switching packs takes effect without a restart.
-- [ ] Text in every bundled pack meets a contrast ratio set in the spec.
+- [x] The pack JSON Schema is published.
+- [x] A pack that fails the schema, or contains executable content, is rejected with a clear message. The launcher keeps the current theme.
+- [x] Switching packs takes effect without a restart.
+- [x] Text in every bundled pack meets a contrast ratio set in the spec.
 
 **Tests**
 

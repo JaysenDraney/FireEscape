@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -47,44 +46,52 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 
 /**
- * Home screen shell. Shelves are placeholders until the plugin host (M0.5) supplies
- * real rows. Shelves scroll, and Compose brings a newly focused tile into view, so
- * D-pad focus never leaves the screen.
+ * Home screen shell. Shelves scroll, and Compose brings a newly focused tile into view,
+ * so D-pad focus never leaves the screen. Colors and background come from the active
+ * Tier 0 theme pack; switching packs recomposes without a restart.
  */
 @Composable
-fun HomeScreen(shelves: List<Shelf>) {
+fun HomeScreen(shelves: List<Shelf>, theme: HomeTheme = HomeTheme.Default) {
     when (val content = HomeContent.from(shelves)) {
-        HomeContent.Empty -> EmptyHome()
-        is HomeContent.Shelves -> ShelvesHome(content.shelves)
+        HomeContent.Empty -> EmptyHome(theme)
+        is HomeContent.Shelves -> ShelvesHome(content.shelves, theme)
     }
 }
 
 @Composable
-private fun EmptyHome() {
+private fun EmptyHome(theme: HomeTheme) {
     Box(
         modifier = Modifier
             .testTag("empty_state")
             .fillMaxSize()
-            .background(Color(0xFF101418)),
+            .background(theme.background),
         contentAlignment = Alignment.Center,
     ) {
+        if (theme.backgroundImage != null) {
+            Image(
+                bitmap = theme.backgroundImage,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("FireEscape", style = MaterialTheme.typography.displaySmall, color = Color.White)
-            Text("No plugins yet", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            Text("FireEscape", style = MaterialTheme.typography.displaySmall, color = theme.text)
+            Text("No plugins yet", style = MaterialTheme.typography.titleLarge, color = theme.text)
             Text(
                 "Install a plugin to fill your home screen.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFFB8C2CC),
+                color = theme.muted,
             )
         }
     }
 }
 
 @Composable
-private fun ShelvesHome(shelves: List<Shelf>) {
+private fun ShelvesHome(shelves: List<Shelf>, theme: HomeTheme) {
     var lastFocused by rememberSaveable { mutableStateOf("tile_0_0") }
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -97,38 +104,52 @@ private fun ShelvesHome(shelves: List<Shelf>) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF101418))
-            .verticalScroll(rememberScrollState())
-            .padding(48.dp),
-        verticalArrangement = Arrangement.spacedBy(32.dp),
+            .background(theme.background),
     ) {
-        Text("FireEscape", style = MaterialTheme.typography.displaySmall, color = Color.White)
-        shelves.forEachIndexed { rowIndex, shelf ->
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(shelf.title, style = MaterialTheme.typography.titleMedium, color = Color.White)
-                if (shelf.tiles.isEmpty()) {
-                    Text(
-                        "Nothing here yet",
-                        modifier = Modifier.testTag("shelf_empty_$rowIndex"),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFFB8C2CC),
-                    )
-                } else {
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        shelf.tiles.forEachIndexed { column, tile ->
-                            val tag = tile.tag ?: "tile_${rowIndex}_$column"
-                            Tile(
-                                tag = tag,
-                                tile = tile,
-                                requester = requesters.getOrPut(tag) { FocusRequester() },
-                                onFocus = { lastFocused = it },
-                            )
+        if (theme.backgroundImage != null) {
+            Image(
+                bitmap = theme.backgroundImage,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(48.dp),
+            verticalArrangement = Arrangement.spacedBy(32.dp),
+        ) {
+            Text("FireEscape", style = MaterialTheme.typography.displaySmall, color = theme.text)
+            shelves.forEachIndexed { rowIndex, shelf ->
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(shelf.title, style = MaterialTheme.typography.titleMedium, color = theme.text)
+                    if (shelf.tiles.isEmpty()) {
+                        Text(
+                            "Nothing here yet",
+                            modifier = Modifier.testTag("shelf_empty_$rowIndex"),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = theme.muted,
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            shelf.tiles.forEachIndexed { column, tile ->
+                                val tag = tile.tag ?: "tile_${rowIndex}_$column"
+                                Tile(
+                                    tag = tag,
+                                    tile = tile,
+                                    theme = theme,
+                                    requester = requesters.getOrPut(tag) { FocusRequester() },
+                                    onFocus = { lastFocused = it },
+                                )
+                            }
                         }
                     }
                 }
@@ -141,6 +162,7 @@ private fun ShelvesHome(shelves: List<Shelf>) {
 fun Tile(
     tag: String,
     tile: HomeTile,
+    theme: HomeTheme = HomeTheme.Default,
     requester: FocusRequester = remember { FocusRequester() },
     onFocus: (String) -> Unit = {},
 ) {
@@ -150,10 +172,10 @@ fun Tile(
             .testTag(tag)
             .width(200.dp)
             .height(112.dp)
-            .background(Color(0xFF2A3440), RoundedCornerShape(8.dp))
+            .background(theme.surface, RoundedCornerShape(8.dp))
             .border(
                 width = if (focused) 4.dp else 0.dp,
-                color = if (focused) Color.White else Color.Transparent,
+                color = if (focused) theme.accent else androidx.compose.ui.graphics.Color.Transparent,
                 shape = RoundedCornerShape(8.dp),
             )
             .onFocusChanged {
@@ -186,7 +208,7 @@ fun Tile(
         } else {
             Text(
                 tile.label,
-                color = Color.White,
+                color = theme.text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(8.dp),

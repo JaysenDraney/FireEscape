@@ -28,6 +28,28 @@ android {
         compose = true
     }
 
+    // Alpha signing comes from CI secrets via env; the key never lives in the repo.
+    signingConfigs {
+        create("alpha") {
+            val keystore = System.getenv("ALPHA_KEYSTORE_PATH")
+            if (keystore != null) {
+                storeFile = file(keystore)
+                storePassword = System.getenv("ALPHA_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ALPHA_KEY_ALIAS")
+                keyPassword = System.getenv("ALPHA_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            if (System.getenv("ALPHA_KEYSTORE_PATH") != null) {
+                signingConfig = signingConfigs.getByName("alpha")
+            }
+        }
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true

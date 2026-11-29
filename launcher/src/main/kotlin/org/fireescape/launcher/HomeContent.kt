@@ -1,7 +1,24 @@
 package org.fireescape.launcher
 
-/** One home-screen shelf. Tiles are placeholders until the plugin host lands (M0.5). */
-data class Shelf(val title: String, val tileCount: Int)
+import androidx.compose.ui.graphics.ImageBitmap
+
+/** One tile on a shelf: an app, or a placeholder until plugin rows land. */
+data class HomeTile(
+    val label: String,
+    val image: ImageBitmap? = null,
+    val onClick: (() -> Unit)? = null,
+    /** Stable test tag; placeholders fall back to a positional tag. */
+    val tag: String? = null,
+)
+
+/** One home-screen shelf. */
+data class Shelf(val title: String, val tiles: List<HomeTile>) {
+    /** Placeholder shelf for tests and previews: `count` labeled tiles. */
+    constructor(title: String, tileCount: Int) : this(
+        title,
+        (0 until tileCount).map { HomeTile(label = "tile_$it") },
+    )
+}
 
 /** What the home screen shows: shelves, or the empty state when no shelf has any tile. */
 sealed interface HomeContent {
@@ -11,6 +28,6 @@ sealed interface HomeContent {
 
     companion object {
         fun from(shelves: List<Shelf>): HomeContent =
-            if (shelves.none { it.tileCount > 0 }) Empty else Shelves(shelves)
+            if (shelves.none { it.tiles.isNotEmpty() }) Empty else Shelves(shelves)
     }
 }

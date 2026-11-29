@@ -69,7 +69,7 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: ./gradlew :spike-plugin:installDebug :reference-launch-source:installDebug :reference-wallpaper:installDebug && ./gradlew :launcher:connectedReleaseAndroidTest --stacktrace
+          script: ./gradlew :spike-plugin:installDebug :reference-launch-source:installDebug :reference-wallpaper:installDebug :reference-content-rows:installDebug && ./gradlew :launcher:connectedReleaseAndroidTest --stacktrace
 
       - name: Upload release test reports
         if: failure()

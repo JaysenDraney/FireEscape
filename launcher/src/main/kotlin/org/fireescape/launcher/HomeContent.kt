@@ -2,10 +2,12 @@ package org.fireescape.launcher
 
 import androidx.compose.ui.graphics.ImageBitmap
 
-/** One tile on a shelf: an app, or a placeholder until plugin rows land. */
+/** One tile on a shelf: an app, a plugin card, or a placeholder until plugin rows land. */
 data class HomeTile(
     val label: String,
     val image: ImageBitmap? = null,
+    /** Required credit text from a content source; the launcher displays it (M2.3). */
+    val credit: String? = null,
     val onClick: (() -> Unit)? = null,
     /** Long-press Select opens the row editor (M2.2). */
     val onLongClick: (() -> Unit)? = null,

@@ -154,6 +154,8 @@ class PluginHost(context: Context) {
         val CONTRACTS = listOf(
             PluginContract("spike", "org.fireescape.plugin.SPIKE", 500),
             PluginContract("launchsource", "org.fireescape.plugin.LAUNCH_SOURCE", 2_000),
+            // 5 s: cards() is fast, but openImage() may fetch artwork.
+            PluginContract("contentrows", "org.fireescape.plugin.CONTENT_ROWS", 5_000),
             // 5 s: the reference plugin encodes its sample video on first use.
             PluginContract("wallpaper", "org.fireescape.plugin.WALLPAPER", 5_000),
         )

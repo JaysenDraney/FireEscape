@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -272,7 +273,47 @@ fun Tile(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )
-        } else {
+        }
+        if (tile.credit != null) {
+            // Required credit text travels with the card and is always displayed (M2.3).
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(
+                        if (tile.image != null) androidx.compose.ui.graphics.Color(0xB3000000)
+                        else androidx.compose.ui.graphics.Color.Transparent,
+                    )
+                    .padding(8.dp),
+                horizontalAlignment = Alignment.Start,
+            ) {
+                if (tile.image != null) {
+                    Text(
+                        tile.label,
+                        color = androidx.compose.ui.graphics.Color.White,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                } else {
+                    Text(
+                        tile.label,
+                        color = theme.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    tile.credit,
+                    modifier = Modifier.testTag("${tag}_credit"),
+                    color = if (tile.image != null) androidx.compose.ui.graphics.Color(0xFFDDDDDD)
+                    else theme.muted,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else if (tile.image == null) {
             Text(
                 tile.label,
                 color = theme.text,

@@ -31,3 +31,6 @@ include(":reference-launch-source")
 
 // M1.4: reference wallpaper plugin.
 include(":reference-wallpaper")
+
+// M2.3: reference content-rows plugin.
+include(":reference-content-rows")

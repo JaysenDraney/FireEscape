@@ -29,7 +29,7 @@ Each phase is split into milestones. A milestone is small enough to review in a 
 | [M0.8](#m08-conformance-kit-and-mock-host) | Conformance kit and mock host | Done |
 | **Phase 1: A usable launcher** | | |
 | [M1.1](#m11-installed-apps) | Installed apps as the built-in launch source | Done |
-| [M1.2](#m12-launch-sources-api) | Launch sources API and reference plugin | Not started |
+| [M1.2](#m12-launch-sources-api) | Launch sources API and reference plugin | Done |
 | [M1.3](#m13-theme-and-layout-packs) | Theme and layout packs (Tier 0) | Not started |
 | [M1.4](#m14-wallpaper-providers) | Wallpaper providers (Tier 1) | Not started |
 | [M1.5](#m15-first-alpha-release) | First alpha release | Not started |
@@ -256,15 +256,17 @@ On the Google TV emulator image the system launcher keeps HOME while its process
 
 #### M1.2 Launch sources API
 
+**Status: Done** (pull request #17).
+
 **Delivers:** the Launch sources class contract and a reference plugin, for example HDMI inputs or links.
 
 **Depends on:** M0.5, M0.8, M1.1.
 
 **Acceptance criteria**
 
-- [ ] The class contract is published, with a version.
-- [ ] The reference plugin passes the conformance kit.
-- [ ] Items from a plugin open only when the user selects them.
+- [x] The class contract is published, with a version.
+- [x] The reference plugin passes the conformance kit.
+- [x] Items from a plugin open only when the user selects them.
 
 **Tests:** L1 contract parsing, L3 a row of plugin items, L4 the reference plugin installed and an item opened.
 

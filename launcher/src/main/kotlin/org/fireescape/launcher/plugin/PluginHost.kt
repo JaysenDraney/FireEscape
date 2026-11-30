@@ -162,6 +162,8 @@ class PluginHost(context: Context) {
             PluginContract("availability", "org.fireescape.plugin.AVAILABILITY", 5_000),
             // 5 s: a local provider may scan the user's own media or history.
             PluginContract("recommendation", "org.fireescape.plugin.RECOMMENDATION", 5_000),
+            // 2 s: a widget value must be cheap; slow sources cache provider-side.
+            PluginContract("widget", "org.fireescape.plugin.WIDGET", 2_000),
             // 5 s: the reference plugin encodes its sample video on first use.
             PluginContract("wallpaper", "org.fireescape.plugin.WALLPAPER", 5_000),
         )

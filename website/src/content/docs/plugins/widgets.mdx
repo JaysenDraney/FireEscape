@@ -1,0 +1,42 @@
+---
+title: Widgets
+description: Class 3. Small live info in header slots — a clock, the weather, a countdown.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+<Badge text="Tier 1 · Display and ambient" variant="success" /> <Badge text="Phase 2" variant="note" />
+
+Small live info in header slots: a clock, the weather, a countdown.
+
+## Contract
+
+| | |
+| --- | --- |
+| **Launcher sends** | A poll for the widget's current value, on a timer. |
+| **Plugin returns** | The widgets it offers (id and label), and each value as plain text. |
+| **Updates** | Whenever the launcher polls. The provider caches slow sources itself. |
+| **Cannot** | Take focus, open anything, or block the home screen. |
+
+The published contract is `widget/1`; see [plugin-api](https://github.com/JaysenDraney/FireEscape/blob/main/plugin-api/README.md).
+
+## What ships in M2.7
+
+The launcher shows widget values as chips in the home header, next to the title. Chips
+are display-only: they carry no focus state, so the D-pad can never land on them or be
+stolen by them. Values are polled off the main thread under a 2 s contract timeout, on
+a 60 s timer. A provider that stops answering keeps its last value on screen; a widget
+that never answered is hidden. Neither case blocks the home screen.
+
+## Examples
+
+- A clock
+- Weather from a provider the user chose
+- A countdown to a recording
+- The status of a backup job on the user's server
+
+## Notes
+
+- Values are plain text by contract. A widget is info, not an app surface; anything
+  richer belongs in a content row.
+- A widget that needs the network declares it; the label is shown, not enforced.

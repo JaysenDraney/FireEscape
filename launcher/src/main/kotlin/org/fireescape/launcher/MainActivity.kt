@@ -24,6 +24,8 @@ import androidx.media3.datasource.FileDescriptorDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fireescape.launcher.apps.AppEntry
@@ -54,6 +56,8 @@ import org.fireescape.plugin.recommendation.RecommendationContract
 import org.fireescape.plugin.recommendation.RecommendationRequest
 import org.fireescape.plugin.wallpaper.IWallpaper
 import org.fireescape.plugin.wallpaper.WallpaperContract
+import org.fireescape.plugin.widget.IWidget
+import org.fireescape.plugin.widget.WidgetContract
 import java.io.File
 import java.time.ZonedDateTime
 
@@ -63,6 +67,8 @@ class MainActivity : ComponentActivity() {
     private var contentShelves by mutableStateOf<List<Shelf>>(emptyList())
     private var proposals by mutableStateOf<List<Proposal>>(emptyList())
     private var heroBackdrop by mutableStateOf<ImageBitmap?>(null)
+    private var widgetChips by mutableStateOf<List<WidgetChip>>(emptyList())
+    private val widgetValues = LinkedHashMap<String, WidgetChip>()
     private var theme by mutableStateOf(HomeTheme.Default)
     private var packRows by mutableStateOf<List<RowSlot>>(emptyList())
     private var wallpaperImage by mutableStateOf<ImageBitmap?>(null)
@@ -130,6 +136,7 @@ class MainActivity : ComponentActivity() {
         reloadContentShelves()
         reloadRecommendations()
         reloadWallpaper()
+        startWidgetPolling()
         setContent {
             setupVersion // recompute the shelves when the schedule setup changes
             val editable = orderedShelves().mapIndexed { rowIndex, shelf ->
@@ -148,6 +155,7 @@ class MainActivity : ComponentActivity() {
                 wallpaperImage = wallpaperImage,
                 wallpaperPlayer = wallpaperPlayer,
                 hero = heroSlot(),
+                widgets = widgetChips,
                 onNearEnd = { askLimit += 2 },
             )
             editorRow?.let { row -> RowEditorOverlay(row) }
@@ -574,6 +582,43 @@ class MainActivity : ComponentActivity() {
 
     private fun heroSlot(): HeroSlot? =
         proposals.firstOrNull()?.let { HeroSlot(it.title, it.tagline, heroBackdrop) }
+
+    /**
+     * Header widgets (M2.7): values are polled on a timer off the main thread, under
+     * the contract timeout, so a dead or slow provider never blocks the home screen.
+     * A provider that stops answering keeps its last value in [widgetValues]; a widget
+     * that never answered is hidden.
+     */
+    private fun startWidgetPolling() {
+        lifecycleScope.launch {
+            while (isActive) {
+                widgetChips = withContext(Dispatchers.IO) { pollWidgets() }
+                delay(WidgetContract.POLL_MS)
+            }
+        }
+    }
+
+    private fun pollWidgets(): List<WidgetChip> {
+        for (plugin in host.discover()
+            .filter { it.descriptor.api == WidgetContract.API && it.compatible }) {
+            val pkg = plugin.descriptor.packageName
+            if (!host.bind(plugin)) continue
+            runCatching {
+                val widgets = WidgetContract.validateWidgets(
+                    host.call(plugin) { IWidget.Stub.asInterface(it).widgets() },
+                )
+                for (info in widgets) {
+                    val value = runCatching {
+                        host.call(plugin) { IWidget.Stub.asInterface(it).value(info.id) }
+                    }.getOrNull()
+                    if (!value.isNullOrBlank()) {
+                        widgetValues["$pkg/${info.id}"] = WidgetChip(info.label, value)
+                    }
+                }
+            }.onFailure { android.util.Log.w("FireEscape", "widget provider failed", it) }
+        }
+        return widgetValues.values.toList()
+    }
 
     private fun launch(entry: AppEntry) {
         startActivity(

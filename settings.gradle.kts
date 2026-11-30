@@ -43,3 +43,6 @@ include(":reference-availability")
 
 // M2.6: reference local recommendation plugin.
 include(":reference-recommendation")
+
+// M2.7: reference widgets plugin.
+include(":reference-widgets")

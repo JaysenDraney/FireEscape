@@ -40,7 +40,7 @@ Each phase is split into milestones. A milestone is small enough to review in a 
 | [M2.4](#m24-catalog-providers-and-search) | Catalog providers and search (Tier 2) | Done |
 | [M2.5](#m25-availability-resolvers) | Availability resolvers (Tier 2) | Done |
 | [M2.6](#m26-local-recommendation-providers-and-hero-slot) | Local recommendation providers, data levels, hero slot | Done |
-| [M2.7](#m27-widgets) | Widgets (Tier 1) | Not started |
+| [M2.7](#m27-widgets) | Widgets (Tier 1) | Done |
 | [M2.8](#m28-idle-providers) | Idle providers (Tier 1) | Not started |
 | [M2.9](#m29-setup-export-and-import) | Setup export and import | Not started |
 | **Phase 3: External services and control** | | |
@@ -434,15 +434,17 @@ in the decision log (D48): the hero is the top proposal by confidence, on a 0–
 
 #### M2.7 Widgets
 
+**Status: Done** (pull request #29).
+
 **Delivers:** the Widgets class for small live info in header slots, and a reference plugin such as a clock or weather.
 
 **Depends on:** M0.8, M1.3.
 
 **Acceptance criteria**
 
-- [ ] The class contract is published and the reference plugin passes the conformance kit.
-- [ ] A widget cannot take focus away from the rows.
-- [ ] A widget that stops updating shows its last value or hides. It never blocks the home screen.
+- [x] The class contract is published and the reference plugin passes the conformance kit.
+- [x] A widget cannot take focus away from the rows.
+- [x] A widget that stops updating shows its last value or hides. It never blocks the home screen.
 
 **Tests:** L2 focus is never taken by a widget, L3 header with widgets, L4 reference widget killed mid-update.
 

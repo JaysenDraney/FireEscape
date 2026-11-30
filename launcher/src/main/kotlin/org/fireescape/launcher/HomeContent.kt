@@ -34,6 +34,9 @@ data class HeroSlot(
     val backdrop: ImageBitmap? = null,
 )
 
+/** One header widget chip (M2.7): small live info, display-only, never focusable. */
+data class WidgetChip(val label: String, val value: String)
+
 /** What the home screen shows: shelves, or the empty state when no shelf has any tile. */
 sealed interface HomeContent {
     data object Empty : HomeContent

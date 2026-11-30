@@ -19,6 +19,8 @@ import org.fireescape.plugin.recommendation.RecommendationRequest
 import org.fireescape.plugin.spike.ISpikePlugin
 import org.fireescape.plugin.wallpaper.IWallpaper
 import org.fireescape.plugin.wallpaper.WallpaperContract
+import org.fireescape.plugin.widget.IWidget
+import org.fireescape.plugin.widget.WidgetContract
 import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -413,6 +415,73 @@ class MockHost(private val context: Context) {
                 )
                 pfd?.close()
             }
+        } finally {
+            context.unbindService(connection)
+        }
+        return ConformanceReport(component.flattenToShortString(), results)
+    }
+
+    /**
+     * Checks the widget/1 contract. The kit reads one value; widgets are display-only,
+     * so there is nothing to open and nothing that may take focus.
+     */
+    fun checkWidgetContract(component: ComponentName, timeoutMs: Long = 2_000): ConformanceReport {
+        val results = mutableListOf<RuleResult>()
+        var binder: IBinder? = null
+        val latch = CountDownLatch(1)
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName, service: IBinder) {
+                binder = service
+                latch.countDown()
+            }
+
+            override fun onServiceDisconnected(name: ComponentName) {
+                binder = null
+            }
+        }
+        val bound = context.bindService(
+            Intent().setComponent(component), connection, Context.BIND_AUTO_CREATE,
+        )
+        val connected = bound && latch.await(5, TimeUnit.SECONDS)
+        results.add(
+            RuleResult("bind", connected, if (connected) "service connected" else "service did not connect"),
+        )
+        if (!connected) {
+            if (bound) context.unbindService(connection)
+            return ConformanceReport(component.flattenToShortString(), results)
+        }
+        try {
+            val plugin = IWidget.Stub.asInterface(binder)
+            val version = timed(timeoutMs) { plugin.pluginApiVersion }
+            results.add(
+                if (version == 1) RuleResult("api-version", true, "declared widget/1, reported 1")
+                else RuleResult("api-version", false, "declared widget/1 but reported $version"),
+            )
+            val widgets = timed(timeoutMs) { plugin.widgets() }
+            val validated = runCatching { WidgetContract.validateWidgets(widgets ?: emptyList()) }
+            val widgetsOk = widgets != null && widgets.isNotEmpty() && validated.isSuccess
+            results.add(
+                if (widgetsOk) {
+                    RuleResult("widgets", true, "${widgets!!.size} valid widgets")
+                } else {
+                    val why = when {
+                        widgets == null -> "no answer within ${timeoutMs}ms"
+                        widgets.isEmpty() -> "empty list"
+                        else -> validated.exceptionOrNull()
+                            ?.let { "${it.javaClass.simpleName}: ${it.message}" } ?: "invalid list"
+                    }
+                    RuleResult("widgets", false, "widgets: $why")
+                },
+            )
+            val first = if (widgetsOk) widgets!![0] else null
+            val value = if (first != null) timed(timeoutMs) { plugin.value(first.id) } else null
+            results.add(
+                if (!value.isNullOrBlank()) {
+                    RuleResult("value", true, "'${first!!.id}' answers '${value}'")
+                } else {
+                    RuleResult("value", false, "'${first?.id}' answered no value within ${timeoutMs}ms")
+                },
+            )
         } finally {
             context.unbindService(connection)
         }

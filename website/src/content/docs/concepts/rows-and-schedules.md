@@ -48,3 +48,14 @@ All configuration can be done with the remote that comes with the TV. The baseli
 - Long-press a row to change its source, edit priorities, set the confidence floor, move or hide it.
 - A time scrubber lets you slide a time of day and see which bindings take the rows at that moment.
 - The whole setup exports and imports as a file, so labels and long lists can be edited on a PC or phone.
+
+## The setup file
+
+Export writes one JSON file — `fireescape-setup.json` in the launcher's files — carrying
+the active theme pack, every row setup (priority, confidence floor, hidden) and every
+manual override. The format is published as a JSON Schema in
+[`docs/schema/setup.schema.json`](https://github.com/JaysenDraney/FireEscape/blob/main/docs/schema/setup.schema.json),
+so the file can be edited on a PC or phone and validated before it goes back in.
+Import checks the whole file first: anything invalid is rejected with a message and
+leaves the current setup exactly as it was. Grants are never part of the file;
+permissions are re-approved on each device.

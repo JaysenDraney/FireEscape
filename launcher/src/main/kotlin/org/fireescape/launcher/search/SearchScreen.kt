@@ -36,6 +36,7 @@ import androidx.tv.material3.Text
 import org.fireescape.launcher.HomeTheme
 import org.fireescape.launcher.HomeTile
 import org.fireescape.launcher.Tile
+import org.fireescape.plugin.availability.WatchOption
 import org.fireescape.plugin.catalog.CatalogTitle
 
 /** On-screen keyboard rows; every key is reachable with the D-pad and Select. */
@@ -64,6 +65,10 @@ fun SearchScreen(
     query: String,
     results: List<CatalogTitle>,
     onKey: (String) -> Unit,
+    selected: CatalogTitle? = null,
+    options: List<WatchOption> = emptyList(),
+    onSelect: (CatalogTitle) -> Unit = {},
+    onWatch: (WatchOption) -> Unit = {},
     theme: HomeTheme = HomeTheme.Default,
 ) {
     Column(
@@ -96,6 +101,7 @@ fun SearchScreen(
                                 append(" · ").append(title.kind)
                                 if (title.credit.isNotBlank()) append(" · ").append(title.credit)
                             },
+                            onClick = { onSelect(title) },
                         ),
                         theme = theme,
                     )
@@ -108,6 +114,39 @@ fun SearchScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = theme.muted,
             )
+        }
+        if (selected != null) {
+            Text(
+                "Watch: ${selected.title}",
+                modifier = Modifier.testTag("watch_title"),
+                style = MaterialTheme.typography.titleMedium,
+                color = theme.text,
+            )
+            if (options.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    options.forEachIndexed { index, option ->
+                        Tile(
+                            tag = "watch_$index",
+                            tile = HomeTile(
+                                label = option.service,
+                                credit = option.kind,
+                                onClick = { onWatch(option) },
+                            ),
+                            theme = theme,
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    "No ways to watch found.",
+                    modifier = Modifier.testTag("watch_empty"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = theme.muted,
+                )
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             keyRows.forEach { row ->

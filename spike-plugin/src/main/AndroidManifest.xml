@@ -18,6 +18,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
+            <!-- M2.5: a deep-link target so availability resolvers have something
+                 real to resolve "open at the title" against in L4 tests. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="fireescape-spike" />
+            </intent-filter>
         </activity>
         <service
             android:name=".SpikePluginService"

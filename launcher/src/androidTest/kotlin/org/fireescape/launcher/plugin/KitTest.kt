@@ -73,4 +73,13 @@ class KitTest {
         )
         assertTrue(report.render(), report.passed)
     }
+
+    @Test
+    fun referenceAvailabilityPassesEveryRule() {
+        val refPkg = "org.fireescape.reference.availability"
+        val report = MockHost(target).checkAvailabilityContract(
+            ComponentName(refPkg, "$refPkg.SampleAvailabilityService"),
+        )
+        assertTrue(report.render(), report.passed)
+    }
 }

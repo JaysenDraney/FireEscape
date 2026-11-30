@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import org.fireescape.plugin.availability.WatchOption
 import org.fireescape.plugin.catalog.CatalogTitle
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -72,6 +73,53 @@ class SearchScreenTest {
         composeRule.onAllNodesWithTag("result_0").fetchSemanticsNodes().let {
             org.junit.Assert.assertTrue("stale results still shown", it.isEmpty())
         }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun selectingAResultShowsWatchOptionsAndSelectingOneHandsOverTheIntent() {
+        var query by mutableStateOf("")
+        var selected by mutableStateOf<CatalogTitle?>(null)
+        val watched = mutableListOf<WatchOption>()
+        val option = WatchOption("w1", "Spike Sample", "free", android.content.Intent("org.fireescape.OPEN"))
+        composeRule.setContent {
+            SearchScreen(
+                query = query,
+                results = if (query == "as") {
+                    listOf(CatalogTitle("t1", "Sample Result", 2024, "movie", "test credit"))
+                } else {
+                    emptyList()
+                },
+                onKey = { key ->
+                    query = when (key) {
+                        "space" -> "$query "
+                        "delete" -> query.dropLast(1)
+                        "clear" -> ""
+                        else -> "$query$key"
+                    }
+                },
+                selected = selected,
+                options = if (selected != null) listOf(option) else emptyList(),
+                onSelect = { selected = it },
+                onWatch = { watched.add(it) },
+            )
+        }
+
+        composeRule.onNodeWithTag("key_a").requestFocus()
+        composeRule.onNodeWithTag("key_a").performKeyInput { pressKey(Key.Enter) }
+        composeRule.onNodeWithTag("key_s").requestFocus()
+        composeRule.onNodeWithTag("key_s").performKeyInput { pressKey(Key.Enter) }
+
+        // Selecting a result asks how to watch it; the options appear.
+        composeRule.onNodeWithTag("result_0").requestFocus()
+        composeRule.onNodeWithTag("result_0").performKeyInput { pressKey(Key.Enter) }
+        composeRule.onNodeWithTag("watch_title").assertTextContains("Watch: Sample Result")
+        composeRule.onNodeWithTag("watch_0").assertExists()
+
+        // Selecting an option hands its intent to the launcher; nothing opens itself.
+        composeRule.onNodeWithTag("watch_0").requestFocus()
+        composeRule.onNodeWithTag("watch_0").performKeyInput { pressKey(Key.Enter) }
+        assertEquals(listOf(option), watched)
     }
 
     @OptIn(ExperimentalTestApi::class)

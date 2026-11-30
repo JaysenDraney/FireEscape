@@ -1,0 +1,43 @@
+---
+title: Availability resolvers
+description: Class 8. Answers where a title can be watched and how to open it.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+<Badge text="Tier 2 · Content and targets" variant="caution" /> <Badge text="Phase 2" variant="note" />
+
+Answers where a title can be watched and how to open it.
+
+## Contract
+
+| | |
+| --- | --- |
+| **Launcher sends** | A title (id, name, year, kind) and the region. |
+| **Plugin returns** | Ways to watch: service name, terms (included, rent, buy or free), and the intent that opens it — a deep link at the title where a mapping exists, the app's home otherwise. |
+| **Updates** | On request, cached. |
+| **Cannot** | Open anything itself, or know which services the user pays for beyond what the user entered. |
+
+The published contract is `availability/1`; see [plugin-api](https://github.com/JaysenDraney/FireEscape/blob/main/plugin-api/README.md).
+
+## Where mappings live
+
+Each resolver keeps or fetches its own deep-link mappings. The contract publishes a
+template filler (`{id}`, `{name}`, `{year}` placeholders, URL-encoded) so resolvers can
+build deep links consistently. A shared public mapping repository is a later ecosystem
+step, not a launcher dependency.
+
+## Examples
+
+- A public deep-link mapping repository
+- JustWatch-sourced watch-provider data via a catalog
+- The user's own media server
+- Per-app deep-link knowledge shipped with an app
+
+## Notes
+
+- The launcher starts the option's intent only when the user selects it; a background
+  plugin process may not start activities.
+- The launcher never plays protected content itself. It hands the intent to the app
+  that owns the content.
+- Selecting "watch" on a title with no mapping opens the app's home, never a guess.

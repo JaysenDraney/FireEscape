@@ -1,6 +1,7 @@
 package org.fireescape.launcher
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.media3.common.Player
 
 /** One tile on a shelf: an app, a plugin card, or a placeholder until plugin rows land. */
 data class HomeTile(
@@ -36,6 +37,12 @@ data class HeroSlot(
 
 /** One header widget chip (M2.7): small live info, display-only, never focusable. */
 data class WidgetChip(val label: String, val value: String)
+
+/**
+ * Full-screen ambient content shown while the TV is idle (M2.8). The shelves stay
+ * composed underneath, so leaving idle returns focus to where it was.
+ */
+data class IdleContent(val image: ImageBitmap? = null, val player: Player? = null)
 
 /** What the home screen shows: shelves, or the empty state when no shelf has any tile. */
 sealed interface HomeContent {

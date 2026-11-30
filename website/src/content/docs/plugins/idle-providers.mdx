@@ -1,0 +1,44 @@
+---
+title: Idle providers
+description: Class 4. Full-screen ambient content while the TV is idle.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+<Badge text="Tier 1 · Display and ambient" variant="success" /> <Badge text="Phase 2" variant="note" />
+
+Full-screen content while the TV is idle: art, slides, a slow video.
+
+## Contract
+
+| | |
+| --- | --- |
+| **Launcher sends** | A request for the ambient item's bytes when the home screen goes idle. |
+| **Plugin returns** | A list of ambient items (still or video), and each item's bytes. |
+| **Updates** | On request, each time idle starts. |
+| **Cannot** | Take input, take focus, or keep the screen awake against the system's own policies. |
+
+The published contract is `idle/1`; see [plugin-api](https://github.com/JaysenDraney/FireEscape/blob/main/plugin-api/README.md).
+
+## What ships in M2.8
+
+The home screen goes idle after five minutes without any remote input. The idle
+overlay covers the screen with the first ambient item from the first answering
+provider; bytes cross as a file descriptor, exactly like wallpaper/1, and the launcher
+decodes or plays them. Any remote button leaves idle: the button that leaves it is
+consumed whole, so it never also activates a tile, and because the shelves stay
+composed under the overlay, focus returns to exactly where it was.
+
+## Examples
+
+- A slow slideshow of the user's photos
+- Generative art
+- An ambient clock face
+- A looping landscape video
+
+## Notes
+
+- Idle is the launcher's state, not the provider's: the provider supplies content and
+  never learns when or how long the screen was idle.
+- A provider with nothing to show simply answers an empty list; the home screen then
+  stays as it is.

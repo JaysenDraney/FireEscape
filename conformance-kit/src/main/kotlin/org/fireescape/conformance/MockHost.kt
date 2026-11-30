@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
+import org.fireescape.plugin.availability.AvailabilityContract
+import org.fireescape.plugin.availability.IAvailability
 import org.fireescape.plugin.catalog.CatalogContract
 import org.fireescape.plugin.catalog.ICatalog
 import org.fireescape.plugin.contentrows.ContentRowsContract
@@ -261,6 +263,75 @@ class MockHost(private val context: Context) {
             results.add(
                 if (browseOk) RuleResult("browse", true, "${browsed!!.size} valid titles in '${categories!![0]}'")
                 else RuleResult("browse", false, "browse answered missing or invalid titles within ${timeoutMs}ms"),
+            )
+        } finally {
+            context.unbindService(connection)
+        }
+        return ConformanceReport(component.flattenToShortString(), results)
+    }
+
+    /**
+     * Checks the availability/1 contract. The kit never starts an option's intent:
+     * opening something is the user's selection, started by the launcher.
+     */
+    fun checkAvailabilityContract(component: ComponentName, timeoutMs: Long = 5_000): ConformanceReport {
+        val results = mutableListOf<RuleResult>()
+        var binder: IBinder? = null
+        val latch = CountDownLatch(1)
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName, service: IBinder) {
+                binder = service
+                latch.countDown()
+            }
+
+            override fun onServiceDisconnected(name: ComponentName) {
+                binder = null
+            }
+        }
+        val bound = context.bindService(
+            Intent().setComponent(component), connection, Context.BIND_AUTO_CREATE,
+        )
+        val connected = bound && latch.await(5, TimeUnit.SECONDS)
+        results.add(
+            RuleResult("bind", connected, if (connected) "service connected" else "service did not connect"),
+        )
+        if (!connected) {
+            if (bound) context.unbindService(connection)
+            return ConformanceReport(component.flattenToShortString(), results)
+        }
+        try {
+            val plugin = IAvailability.Stub.asInterface(binder)
+            val version = timed(timeoutMs) { plugin.pluginApiVersion }
+            results.add(
+                if (version == 1) RuleResult("api-version", true, "declared availability/1, reported 1")
+                else RuleResult("api-version", false, "declared availability/1 but reported $version"),
+            )
+            val options = timed(timeoutMs) { plugin.optionsFor("kit-title", "Kit Title", 2020, "movie", "US") }
+            val validated = runCatching {
+                AvailabilityContract.validateOptions(options ?: emptyList())
+            }
+            val optionsOk = options != null && options.isNotEmpty() && validated.isSuccess
+            results.add(
+                if (optionsOk) {
+                    RuleResult("options", true, "${options!!.size} valid options")
+                } else {
+                    val why = when {
+                        options == null -> "no answer within ${timeoutMs}ms"
+                        options.isEmpty() -> "empty list"
+                        else -> validated.exceptionOrNull()
+                            ?.let { "${it.javaClass.simpleName}: ${it.message}" } ?: "invalid list"
+                    }
+                    RuleResult("options", false, "options: $why")
+                },
+            )
+            val first = if (optionsOk) options!![0] else null
+            val intentOk = first != null && (first.intent.action != null || first.intent.data != null)
+            results.add(
+                if (intentOk) {
+                    RuleResult("intent", true, "first option opens via ${first!!.intent.action ?: first.intent.data}")
+                } else {
+                    RuleResult("intent", false, "first option carries an intent with neither action nor data")
+                },
             )
         } finally {
             context.unbindService(connection)

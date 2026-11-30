@@ -1,5 +1,6 @@
 package org.fireescape.launcher.search
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,6 +12,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fireescape.launcher.plugin.PluginHost
+import org.fireescape.plugin.availability.AvailabilityContract
+import org.fireescape.plugin.availability.IAvailability
+import org.fireescape.plugin.availability.WatchOption
 import org.fireescape.plugin.catalog.CatalogContract
 import org.fireescape.plugin.catalog.CatalogTitle
 import org.fireescape.plugin.catalog.ICatalog
@@ -23,14 +27,39 @@ import org.fireescape.plugin.catalog.ICatalog
 class SearchActivity : ComponentActivity() {
     private var query by mutableStateOf("")
     private var results by mutableStateOf<List<CatalogTitle>>(emptyList())
+    private var selected by mutableStateOf<CatalogTitle?>(null)
+    private var options by mutableStateOf<List<WatchOption>>(emptyList())
     private lateinit var host: PluginHost
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         host = PluginHost(this)
         setContent {
-            SearchScreen(query = query, results = results, onKey = ::handleKey)
+            SearchScreen(
+                query = query,
+                results = results,
+                onKey = ::handleKey,
+                selected = selected,
+                options = options,
+                onSelect = ::handleSelect,
+                onWatch = ::handleWatch,
+            )
         }
+    }
+
+    /** Selecting a result asks every availability resolver how to watch it (M2.5). */
+    private fun handleSelect(title: CatalogTitle) {
+        selected = title
+        options = emptyList()
+        lifecycleScope.launch {
+            options = withContext(Dispatchers.IO) { queryAvailability(title) }
+        }
+    }
+
+    /** The launcher starts the option's intent itself, on explicit selection only. */
+    private fun handleWatch(option: WatchOption) {
+        runCatching { startActivity(option.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { android.util.Log.w("FireEscape", "watch option open failed", it) }
     }
 
     private fun handleKey(key: String) {
@@ -65,6 +94,26 @@ class SearchActivity : ComponentActivity() {
                 }.getOrNull()
             }
         return CatalogContract.mergeResults(perProvider)
+    }
+
+    /** Watch options from every answering resolver, in discovery order. */
+    private fun queryAvailability(title: CatalogTitle): List<WatchOption> {
+        val region = resources.configuration.locales.get(0).country
+        return host.discover()
+            .filter { it.descriptor.api == AvailabilityContract.API && it.compatible }
+            .mapNotNull { plugin ->
+                if (!host.bind(plugin)) return@mapNotNull null
+                runCatching {
+                    AvailabilityContract.validateOptions(
+                        host.call(plugin) {
+                            IAvailability.Stub.asInterface(it).optionsFor(
+                                title.id, title.title, title.year, title.kind, region,
+                            )
+                        },
+                    )
+                }.getOrNull()
+            }
+            .flatten()
     }
 
     override fun onDestroy() {

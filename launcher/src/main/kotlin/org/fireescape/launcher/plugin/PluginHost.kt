@@ -158,6 +158,8 @@ class PluginHost(context: Context) {
             PluginContract("contentrows", "org.fireescape.plugin.CONTENT_ROWS", 5_000),
             // 5 s: a provider may query its source within its own caching limits.
             PluginContract("catalog", "org.fireescape.plugin.CATALOG", 5_000),
+            // 5 s: a resolver may consult its mappings or a cached remote source.
+            PluginContract("availability", "org.fireescape.plugin.AVAILABILITY", 5_000),
             // 5 s: the reference plugin encodes its sample video on first use.
             PluginContract("wallpaper", "org.fireescape.plugin.WALLPAPER", 5_000),
         )

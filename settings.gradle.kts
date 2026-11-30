@@ -37,3 +37,6 @@ include(":reference-content-rows")
 
 // M2.4: reference catalog plugin.
 include(":reference-catalog")
+
+// M2.5: reference availability plugin.
+include(":reference-availability")

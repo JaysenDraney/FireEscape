@@ -38,7 +38,7 @@ Each phase is split into milestones. A milestone is small enough to review in a 
 | [M2.2](#m22-row-setup-with-the-remote) | Row setup with the remote, manual override, time scrubber | Done |
 | [M2.3](#m23-content-rows) | Content rows (Tier 2) | Done |
 | [M2.4](#m24-catalog-providers-and-search) | Catalog providers and search (Tier 2) | Done |
-| [M2.5](#m25-availability-resolvers) | Availability resolvers (Tier 2) | Not started |
+| [M2.5](#m25-availability-resolvers) | Availability resolvers (Tier 2) | Done |
 | [M2.6](#m26-local-recommendation-providers-and-hero-slot) | Local recommendation providers, data levels, hero slot | Not started |
 | [M2.7](#m27-widgets) | Widgets (Tier 1) | Not started |
 | [M2.8](#m28-idle-providers) | Idle providers (Tier 1) | Not started |
@@ -401,14 +401,16 @@ build fleet yet (decision log D34). Phase 2 does not depend on this milestone.
 
 #### M2.5 Availability resolvers
 
+**Status: Done** (pull request #26).
+
 **Delivers:** the Availability resolvers class: where a title can be watched and how to open it. Where the deep-link mappings live is an open decision. The current leaning is a public repository.
 
 **Depends on:** M2.4.
 
 **Acceptance criteria**
 
-- [ ] Selecting "watch" on a title opens the right app at the title when a mapping exists, and the app's home otherwise.
-- [ ] The launcher never plays protected content itself.
+- [x] Selecting "watch" on a title opens the right app at the title when a mapping exists, and the app's home otherwise.
+- [x] The launcher never plays protected content itself.
 
 **Tests:** L1 deep-link template filling, L4 open a test app from a resolved link.
 

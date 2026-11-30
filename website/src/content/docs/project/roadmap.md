@@ -39,7 +39,7 @@ Each phase is split into milestones. A milestone is small enough to review in a 
 | [M2.3](#m23-content-rows) | Content rows (Tier 2) | Done |
 | [M2.4](#m24-catalog-providers-and-search) | Catalog providers and search (Tier 2) | Done |
 | [M2.5](#m25-availability-resolvers) | Availability resolvers (Tier 2) | Done |
-| [M2.6](#m26-local-recommendation-providers-and-hero-slot) | Local recommendation providers, data levels, hero slot | Not started |
+| [M2.6](#m26-local-recommendation-providers-and-hero-slot) | Local recommendation providers, data levels, hero slot | Done |
 | [M2.7](#m27-widgets) | Widgets (Tier 1) | Not started |
 | [M2.8](#m28-idle-providers) | Idle providers (Tier 1) | Not started |
 | [M2.9](#m29-setup-export-and-import) | Setup export and import | Not started |
@@ -416,16 +416,19 @@ build fleet yet (decision log D34). Phase 2 does not depend on this milestone.
 
 #### M2.6 Local recommendation providers and hero slot
 
+**Status: Done** (pull request #27). The hero source and confidence scale decisions are
+in the decision log (D48): the hero is the top proposal by confidence, on a 0–1 scale.
+
 **Delivers:** the Recommendation providers class for local providers, data levels, and the hero slot. Hero source and confidence scale are open decisions.
 
 **Depends on:** M2.1, M0.8.
 
 **Acceptance criteria**
 
-- [ ] The class contract is published and the reference plugin passes the conformance kit.
-- [ ] A provider receives only the data level the user granted.
-- [ ] Each proposal shows its reason.
-- [ ] The hero slot shows a title with a backdrop and tagline, or falls back cleanly when the top title has none.
+- [x] The class contract is published and the reference plugin passes the conformance kit.
+- [x] A provider receives only the data level the user granted.
+- [x] Each proposal shows its reason.
+- [x] The hero slot shows a title with a backdrop and tagline, or falls back cleanly when the top title has none.
 
 **Tests:** L1 data-level filtering, L3 a recommendation row and the hero slot with and without a backdrop, L4 reference provider receiving only granted data.
 

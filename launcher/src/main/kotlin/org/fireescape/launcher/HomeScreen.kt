@@ -62,11 +62,13 @@ fun HomeScreen(
     theme: HomeTheme = HomeTheme.Default,
     wallpaperImage: ImageBitmap? = null,
     wallpaperPlayer: Player? = null,
+    hero: HeroSlot? = null,
     onNearEnd: (() -> Unit)? = null,
 ) {
     when (val content = HomeContent.from(shelves)) {
         HomeContent.Empty -> EmptyHome(theme, wallpaperImage, wallpaperPlayer)
-        is HomeContent.Shelves -> ShelvesHome(content.shelves, theme, wallpaperImage, wallpaperPlayer, onNearEnd)
+        is HomeContent.Shelves ->
+            ShelvesHome(content.shelves, theme, wallpaperImage, wallpaperPlayer, hero, onNearEnd)
     }
 }
 
@@ -137,6 +139,7 @@ private fun ShelvesHome(
     theme: HomeTheme,
     wallpaperImage: ImageBitmap?,
     wallpaperPlayer: Player?,
+    hero: HeroSlot?,
     onNearEnd: (() -> Unit)?,
 ) {
     var lastFocused by rememberSaveable { mutableStateOf("tile_0_0") }
@@ -180,6 +183,7 @@ private fun ShelvesHome(
             verticalArrangement = Arrangement.spacedBy(32.dp),
         ) {
             Text("FireEscape", style = MaterialTheme.typography.displaySmall, color = theme.text)
+            if (hero != null) Hero(hero, theme)
             shelves.forEachIndexed { rowIndex, shelf ->
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(shelf.title, style = MaterialTheme.typography.titleMedium, color = theme.text)
@@ -208,6 +212,51 @@ private fun ShelvesHome(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The hero slot (M2.6): the top recommendation with its backdrop and tagline.
+ * Display-only — it takes no focus, so the D-pad flow through the rows is unchanged.
+ * Without a backdrop the title and tagline sit on the theme surface.
+ */
+@Composable
+private fun Hero(hero: HeroSlot, theme: HomeTheme) {
+    Box(
+        modifier = Modifier
+            .testTag("hero")
+            .fillMaxWidth()
+            .height(240.dp)
+            .background(theme.surface, RoundedCornerShape(8.dp)),
+    ) {
+        if (hero.backdrop != null) {
+            Image(
+                bitmap = hero.backdrop,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        }
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .background(androidx.compose.ui.graphics.Color(0xB3000000))
+                .padding(16.dp),
+        ) {
+            Text(
+                hero.title,
+                style = MaterialTheme.typography.displaySmall,
+                color = androidx.compose.ui.graphics.Color.White,
+            )
+            if (hero.tagline.isNotBlank()) {
+                Text(
+                    hero.tagline,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = androidx.compose.ui.graphics.Color(0xFFDDDDDD),
+                )
             }
         }
     }

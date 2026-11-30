@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 import org.fireescape.launcher.apps.AppEntry
 import org.fireescape.launcher.apps.InstalledApps
 import org.fireescape.launcher.packs.ThemeManager
+import org.fireescape.launcher.plugin.GrantStore
 import org.fireescape.launcher.plugin.PluginHost
 import org.fireescape.launcher.rows.RowEditor
 import org.fireescape.launcher.rows.RowSetup
@@ -37,6 +38,7 @@ import org.fireescape.launcher.search.SearchActivity
 import org.fireescape.launcher.settings.SettingsStore
 import org.fireescape.model.Layout
 import org.fireescape.model.OverridePolicy
+import org.fireescape.model.PermissionBroker
 import org.fireescape.model.PrioritySchedule
 import org.fireescape.model.RowBinding
 import org.fireescape.model.RowFiller
@@ -46,6 +48,10 @@ import org.fireescape.plugin.contentrows.ContentRowsContract
 import org.fireescape.plugin.contentrows.IContentRows
 import org.fireescape.plugin.launchsource.ILaunchSource
 import org.fireescape.plugin.launchsource.LaunchSourceContract
+import org.fireescape.plugin.recommendation.IRecommendation
+import org.fireescape.plugin.recommendation.Proposal
+import org.fireescape.plugin.recommendation.RecommendationContract
+import org.fireescape.plugin.recommendation.RecommendationRequest
 import org.fireescape.plugin.wallpaper.IWallpaper
 import org.fireescape.plugin.wallpaper.WallpaperContract
 import java.io.File
@@ -55,6 +61,8 @@ class MainActivity : ComponentActivity() {
     private var apps by mutableStateOf<List<AppEntry>>(emptyList())
     private var pluginShelves by mutableStateOf<List<Shelf>>(emptyList())
     private var contentShelves by mutableStateOf<List<Shelf>>(emptyList())
+    private var proposals by mutableStateOf<List<Proposal>>(emptyList())
+    private var heroBackdrop by mutableStateOf<ImageBitmap?>(null)
     private var theme by mutableStateOf(HomeTheme.Default)
     private var packRows by mutableStateOf<List<RowSlot>>(emptyList())
     private var wallpaperImage by mutableStateOf<ImageBitmap?>(null)
@@ -68,6 +76,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var host: PluginHost
     private lateinit var themes: ThemeManager
     private lateinit var scheduleStore: ScheduleStore
+    private lateinit var grantStore: GrantStore
 
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -105,6 +114,7 @@ class MainActivity : ComponentActivity() {
         val settings = SettingsStore(File(filesDir, "settings.properties"))
         themes = ThemeManager(this, settings)
         scheduleStore = ScheduleStore(settings)
+        grantStore = GrantStore(settings)
         apps = InstalledApps.load(packageManager, packageName)
         applyTheme(themes.current())
         val filter = IntentFilter().apply {
@@ -118,6 +128,7 @@ class MainActivity : ComponentActivity() {
         registerReceiver(wallpaperReceiver, IntentFilter(ACTION_SELECT_WALLPAPER), Context.RECEIVER_EXPORTED)
         reloadPluginShelves()
         reloadContentShelves()
+        reloadRecommendations()
         reloadWallpaper()
         setContent {
             setupVersion // recompute the shelves when the schedule setup changes
@@ -132,14 +143,21 @@ class MainActivity : ComponentActivity() {
                 )
             }
             HomeScreen(
-                shelves = listOf(searchShelf()) + editable,
+                shelves = listOf(searchShelf()) + forYouShelf() + editable,
                 theme = theme,
                 wallpaperImage = wallpaperImage,
                 wallpaperPlayer = wallpaperPlayer,
+                hero = heroSlot(),
                 onNearEnd = { askLimit += 2 },
             )
             editorRow?.let { row -> RowEditorOverlay(row) }
         }
+    }
+
+    /** Grants can change while the permission screen is in front; refresh on return. */
+    override fun onResume() {
+        super.onResume()
+        reloadRecommendations()
     }
 
     @androidx.compose.runtime.Composable
@@ -478,6 +496,84 @@ class MainActivity : ComponentActivity() {
                     null
                 }
             }
+
+    private fun reloadRecommendations() {
+        lifecycleScope.launch {
+            val loaded = withContext(Dispatchers.IO) { loadRecommendations() }
+            proposals = loaded
+            val top = loaded.firstOrNull()
+            heroBackdrop = if (top != null && top.hasBackdrop) {
+                withContext(Dispatchers.IO) { loadBackdrop(top) }
+            } else {
+                null
+            }
+        }
+    }
+
+    /**
+     * Local recommendation providers, asked at the data level the user granted and
+     * never above it (M2.6). Proposals are ordered by confidence across providers;
+     * the top one fills the hero slot. External providers arrive with M3.2.
+     */
+    private fun loadRecommendations(): List<Proposal> {
+        val locale = resources.configuration.locales.get(0).toLanguageTag()
+        return host.discover()
+            .filter { it.descriptor.api == RecommendationContract.API && it.compatible }
+            .flatMap { plugin ->
+                if (!host.bind(plugin)) return@flatMap emptyList()
+                val active = PermissionBroker.activeGrants(
+                    plugin,
+                    grantStore.grantsFor(plugin.descriptor.packageName),
+                )
+                val level = PermissionBroker.dataLevelFor(plugin, active, isExternal = false)
+                runCatching {
+                    RecommendationContract.validateProposals(
+                        host.call(plugin) {
+                            IRecommendation.Stub.asInterface(it).propose(
+                                RecommendationRequest(level.name, locale, 10),
+                            )
+                        },
+                    )
+                }.getOrElse { e ->
+                    android.util.Log.w("FireEscape", "recommendation provider failed", e)
+                    emptyList()
+                }
+            }
+            .sortedByDescending { it.confidence }
+    }
+
+    private fun loadBackdrop(proposal: Proposal): ImageBitmap? {
+        val plugin = host.discover()
+            .firstOrNull { it.descriptor.api == RecommendationContract.API && it.compatible }
+            ?: return null
+        if (!host.bind(plugin)) return null
+        return runCatching {
+            host.call(plugin) { IRecommendation.Stub.asInterface(it).openBackdrop(proposal.id) }
+                ?.use { pfd -> BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor)?.asImageBitmap() }
+        }.getOrNull()
+    }
+
+    /** The recommendation row: every proposal shows its reason (M2.6). */
+    private fun forYouShelf(): List<Shelf> =
+        if (proposals.isEmpty()) {
+            emptyList()
+        } else {
+            listOf(
+                Shelf(
+                    title = "For you",
+                    tiles = proposals.mapIndexed { index, proposal ->
+                        HomeTile(
+                            label = proposal.title,
+                            credit = proposal.reason,
+                            tag = "rec_$index",
+                        )
+                    },
+                ),
+            )
+        }
+
+    private fun heroSlot(): HeroSlot? =
+        proposals.firstOrNull()?.let { HeroSlot(it.title, it.tagline, heroBackdrop) }
 
     private fun launch(entry: AppEntry) {
         startActivity(

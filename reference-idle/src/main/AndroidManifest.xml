@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reference idle plugin (M2.8): a separate APK with one bound service. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false" />
+
+    <application
+        android:allowBackup="false"
+        android:label="Sample Ambient">
+        <service
+            android:name=".AmbientService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.fireescape.plugin.IDLE" />
+            </intent-filter>
+            <meta-data
+                android:name="fireescape.api"
+                android:value="idle/1" />
+            <meta-data
+                android:name="fireescape.capabilities"
+                android:value="" />
+            <meta-data
+                android:name="fireescape.source"
+                android:value="https://github.com/JaysenDraney/FireEscape" />
+        </service>
+    </application>
+</manifest>

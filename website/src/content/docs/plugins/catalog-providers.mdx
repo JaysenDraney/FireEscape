@@ -1,0 +1,45 @@
+---
+title: Catalog providers
+description: Class 7. Supplies titles and metadata for browsing and for search.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+<Badge text="Tier 2 · Content and targets" variant="caution" /> <Badge text="Phase 2" variant="note" />
+
+Supplies titles and metadata for browsing and for search.
+
+## Contract
+
+| | |
+| --- | --- |
+| **Launcher sends** | A browse request or a search query, and the locale. Nothing about what is installed or watched. |
+| **Plugin returns** | Titles: stable id, name, year, kind (movie or show), and any credit text its source requires. |
+| **Updates** | On request, within the caching limits of its source. |
+| **Cannot** | See installed apps or watch history, or open anything. Opening a title is the availability resolver's job (M2.5). |
+
+The published contract is `catalog/1`; see [plugin-api](https://github.com/JaysenDraney/FireEscape/blob/main/plugin-api/README.md).
+
+## Search
+
+The launcher sends each query to every enabled catalog provider, validates each answer,
+and merges the lists: titles that share a normalized name, year and kind appear once,
+from the first provider that listed them. Search is typed on an on-screen keyboard with
+the D-pad and Select; results from all providers show as one row.
+
+## Examples
+
+- TMDB lists and search
+- Lists from a list-keeping service
+- A Jellyfin or Plex library
+- An RSS feed
+- A folder of local files
+
+## Notes
+
+- Plugins that need an API key use the user's own key, configured in the plugin itself.
+  The project ships no shared keys, and no key ever crosses the contract.
+- Credit travels with data: a title's required credit or license text is part of the
+  title, and the launcher displays it on the result card.
+- Catalog v1 carries metadata only. Artwork for titles can be added to this contract
+  later as an additive method within major 1.

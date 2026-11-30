@@ -37,7 +37,7 @@ Each phase is split into milestones. A milestone is small enough to review in a 
 | [M2.1](#m21-row-bindings-and-priority-schedules) | Row bindings and priority schedules | Done |
 | [M2.2](#m22-row-setup-with-the-remote) | Row setup with the remote, manual override, time scrubber | Done |
 | [M2.3](#m23-content-rows) | Content rows (Tier 2) | Done |
-| [M2.4](#m24-catalog-providers-and-search) | Catalog providers and search (Tier 2) | Not started |
+| [M2.4](#m24-catalog-providers-and-search) | Catalog providers and search (Tier 2) | Done |
 | [M2.5](#m25-availability-resolvers) | Availability resolvers (Tier 2) | Not started |
 | [M2.6](#m26-local-recommendation-providers-and-hero-slot) | Local recommendation providers, data levels, hero slot | Not started |
 | [M2.7](#m27-widgets) | Widgets (Tier 1) | Not started |
@@ -385,15 +385,17 @@ build fleet yet (decision log D34). Phase 2 does not depend on this milestone.
 
 #### M2.4 Catalog providers and search
 
+**Status: Done** (pull request #25).
+
 **Delivers:** the Catalog providers class, browsing and search, and a reference plugin. The default data source is an open decision. The current leaning is to ship none and document TMDB setup.
 
 **Depends on:** M0.8.
 
 **Acceptance criteria**
 
-- [ ] The class contract is published and the reference plugin passes the conformance kit.
-- [ ] Search can be done with the remote and gives results from every enabled catalog provider.
-- [ ] A provider that needs a key uses the user's own key. The project ships no shared keys.
+- [x] The class contract is published and the reference plugin passes the conformance kit.
+- [x] Search can be done with the remote and gives results from every enabled catalog provider.
+- [x] A provider that needs a key uses the user's own key. The project ships no shared keys.
 
 **Tests:** L1 result merging, L2 search with the D-pad on-screen keyboard, L3 search results, L4 reference plugin.
 

@@ -156,6 +156,8 @@ class PluginHost(context: Context) {
             PluginContract("launchsource", "org.fireescape.plugin.LAUNCH_SOURCE", 2_000),
             // 5 s: cards() is fast, but openImage() may fetch artwork.
             PluginContract("contentrows", "org.fireescape.plugin.CONTENT_ROWS", 5_000),
+            // 5 s: a provider may query its source within its own caching limits.
+            PluginContract("catalog", "org.fireescape.plugin.CATALOG", 5_000),
             // 5 s: the reference plugin encodes its sample video on first use.
             PluginContract("wallpaper", "org.fireescape.plugin.WALLPAPER", 5_000),
         )

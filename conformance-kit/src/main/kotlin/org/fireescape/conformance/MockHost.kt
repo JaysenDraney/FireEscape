@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
+import org.fireescape.plugin.catalog.CatalogContract
+import org.fireescape.plugin.catalog.ICatalog
 import org.fireescape.plugin.contentrows.ContentRowsContract
 import org.fireescape.plugin.contentrows.IContentRows
 import org.fireescape.plugin.launchsource.ILaunchSource
@@ -200,6 +202,66 @@ class MockHost(private val context: Context) {
                 )
                 pfd?.close()
             }
+        } finally {
+            context.unbindService(connection)
+        }
+        return ConformanceReport(component.flattenToShortString(), results)
+    }
+
+    /**
+     * Checks the catalog/1 contract. The kit sends a plain query and a browse request;
+     * it never hands the provider anything about installed apps or watch history.
+     */
+    fun checkCatalogContract(component: ComponentName, timeoutMs: Long = 5_000): ConformanceReport {
+        val results = mutableListOf<RuleResult>()
+        var binder: IBinder? = null
+        val latch = CountDownLatch(1)
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName, service: IBinder) {
+                binder = service
+                latch.countDown()
+            }
+
+            override fun onServiceDisconnected(name: ComponentName) {
+                binder = null
+            }
+        }
+        val bound = context.bindService(
+            Intent().setComponent(component), connection, Context.BIND_AUTO_CREATE,
+        )
+        val connected = bound && latch.await(5, TimeUnit.SECONDS)
+        results.add(
+            RuleResult("bind", connected, if (connected) "service connected" else "service did not connect"),
+        )
+        if (!connected) {
+            if (bound) context.unbindService(connection)
+            return ConformanceReport(component.flattenToShortString(), results)
+        }
+        try {
+            val plugin = ICatalog.Stub.asInterface(binder)
+            val version = timed(timeoutMs) { plugin.pluginApiVersion }
+            results.add(
+                if (version == 1) RuleResult("api-version", true, "declared catalog/1, reported 1")
+                else RuleResult("api-version", false, "declared catalog/1 but reported $version"),
+            )
+            val found = timed(timeoutMs) { plugin.search("a", "en-US") }
+            val searchOk = found != null && runCatching { CatalogContract.validateTitles(found) }.isSuccess
+            results.add(
+                if (searchOk) RuleResult("search", true, "${found!!.size} valid titles for 'a'")
+                else RuleResult("search", false, "search answered missing or invalid titles within ${timeoutMs}ms"),
+            )
+            val categories = timed(timeoutMs) { plugin.categories() }
+            val categoriesOk = !categories.isNullOrEmpty()
+            results.add(
+                if (categoriesOk) RuleResult("categories", true, "${categories!!.size} categories")
+                else RuleResult("categories", false, "no categories within ${timeoutMs}ms"),
+            )
+            val browsed = if (categoriesOk) timed(timeoutMs) { plugin.browse(categories!![0], "en-US") } else null
+            val browseOk = browsed != null && runCatching { CatalogContract.validateTitles(browsed) }.isSuccess
+            results.add(
+                if (browseOk) RuleResult("browse", true, "${browsed!!.size} valid titles in '${categories!![0]}'")
+                else RuleResult("browse", false, "browse answered missing or invalid titles within ${timeoutMs}ms"),
+            )
         } finally {
             context.unbindService(connection)
         }

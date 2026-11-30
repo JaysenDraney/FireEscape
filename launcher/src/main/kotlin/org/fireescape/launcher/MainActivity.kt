@@ -33,6 +33,7 @@ import org.fireescape.launcher.plugin.PluginHost
 import org.fireescape.launcher.rows.RowEditor
 import org.fireescape.launcher.rows.RowSetup
 import org.fireescape.launcher.rows.ScheduleStore
+import org.fireescape.launcher.search.SearchActivity
 import org.fireescape.launcher.settings.SettingsStore
 import org.fireescape.model.Layout
 import org.fireescape.model.OverridePolicy
@@ -131,7 +132,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
             HomeScreen(
-                shelves = editable,
+                shelves = listOf(searchShelf()) + editable,
                 theme = theme,
                 wallpaperImage = wallpaperImage,
                 wallpaperPlayer = wallpaperPlayer,
@@ -308,6 +309,18 @@ class MainActivity : ComponentActivity() {
         wallpaperPfd = null
         wallpaperKind = kind
     }
+
+    /** Search entry: one tile that opens the search screen (M2.4). Not a row slot. */
+    private fun searchShelf() = Shelf(
+        title = "Search",
+        tiles = listOf(
+            HomeTile(
+                label = "Search",
+                tag = "search_entry",
+                onClick = { startActivity(Intent(this, SearchActivity::class.java)) },
+            ),
+        ),
+    )
 
     /** Pack row slots order the shelves; unknown slots are skipped. */
     private fun orderedShelves(): List<Shelf> {

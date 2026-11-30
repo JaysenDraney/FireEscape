@@ -34,3 +34,6 @@ include(":reference-wallpaper")
 
 // M2.3: reference content-rows plugin.
 include(":reference-content-rows")
+
+// M2.4: reference catalog plugin.
+include(":reference-catalog")

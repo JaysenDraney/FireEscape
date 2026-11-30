@@ -46,3 +46,6 @@ include(":reference-recommendation")
 
 // M2.7: reference widgets plugin.
 include(":reference-widgets")
+
+// M2.8: reference idle plugin.
+include(":reference-idle")

@@ -7,6 +7,8 @@ import android.content.IntentFilter
 import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
@@ -39,6 +41,7 @@ import org.fireescape.launcher.rows.ScheduleStore
 import org.fireescape.launcher.search.SearchActivity
 import org.fireescape.launcher.settings.SettingsStore
 import org.fireescape.model.Layout
+import org.fireescape.model.IdlePolicy
 import org.fireescape.model.OverridePolicy
 import org.fireescape.model.PermissionBroker
 import org.fireescape.model.PrioritySchedule
@@ -48,6 +51,8 @@ import org.fireescape.model.RowOverride
 import org.fireescape.model.RowSlot
 import org.fireescape.plugin.contentrows.ContentRowsContract
 import org.fireescape.plugin.contentrows.IContentRows
+import org.fireescape.plugin.idle.IIdle
+import org.fireescape.plugin.idle.IdleContract
 import org.fireescape.plugin.launchsource.ILaunchSource
 import org.fireescape.plugin.launchsource.LaunchSourceContract
 import org.fireescape.plugin.recommendation.IRecommendation
@@ -69,6 +74,11 @@ class MainActivity : ComponentActivity() {
     private var heroBackdrop by mutableStateOf<ImageBitmap?>(null)
     private var widgetChips by mutableStateOf<List<WidgetChip>>(emptyList())
     private val widgetValues = LinkedHashMap<String, WidgetChip>()
+    private var idle by mutableStateOf<IdleContent?>(null)
+    private var consumeIdleExitUp = false
+
+    @Volatile
+    private var lastInputMs = SystemClock.uptimeMillis()
     private var theme by mutableStateOf(HomeTheme.Default)
     private var packRows by mutableStateOf<List<RowSlot>>(emptyList())
     private var wallpaperImage by mutableStateOf<ImageBitmap?>(null)
@@ -108,6 +118,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Test and debug seam: enter the idle screen without waiting for the timeout. */
+    private val forceIdleReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            enterIdle()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Home is the root of the task: Back closes the row editor, never leaves.
@@ -132,11 +149,13 @@ class MainActivity : ComponentActivity() {
         registerReceiver(packageReceiver, filter, Context.RECEIVER_EXPORTED)
         registerReceiver(themeReceiver, IntentFilter(ACTION_SELECT_THEME), Context.RECEIVER_EXPORTED)
         registerReceiver(wallpaperReceiver, IntentFilter(ACTION_SELECT_WALLPAPER), Context.RECEIVER_EXPORTED)
+        registerReceiver(forceIdleReceiver, IntentFilter(ACTION_FORCE_IDLE), Context.RECEIVER_EXPORTED)
         reloadPluginShelves()
         reloadContentShelves()
         reloadRecommendations()
         reloadWallpaper()
         startWidgetPolling()
+        startIdleTimer()
         setContent {
             setupVersion // recompute the shelves when the schedule setup changes
             val editable = orderedShelves().mapIndexed { rowIndex, shelf ->
@@ -156,10 +175,30 @@ class MainActivity : ComponentActivity() {
                 wallpaperPlayer = wallpaperPlayer,
                 hero = heroSlot(),
                 widgets = widgetChips,
+                idle = idle,
+                onIdleExit = { exitIdle() },
                 onNearEnd = { askLimit += 2 },
             )
             editorRow?.let { row -> RowEditorOverlay(row) }
         }
+    }
+
+    /**
+     * Any remote button leaves idle (M2.8). The button that leaves it is consumed, so
+     * it never also activates a tile; focus stays where it was under the overlay.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        lastInputMs = SystemClock.uptimeMillis()
+        if (idle != null && event.action == KeyEvent.ACTION_DOWN) {
+            exitIdle()
+            consumeIdleExitUp = true
+            return true
+        }
+        if (consumeIdleExitUp && event.action == KeyEvent.ACTION_UP) {
+            consumeIdleExitUp = false
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     /** Grants can change while the permission screen is in front; refresh on return. */
@@ -620,6 +659,69 @@ class MainActivity : ComponentActivity() {
         return widgetValues.values.toList()
     }
 
+    /** Checks the idle timeout every few seconds; input resets it (M2.8). */
+    private fun startIdleTimer() {
+        lifecycleScope.launch {
+            while (isActive) {
+                delay(5_000)
+                if (idle == null &&
+                    IdlePolicy.shouldGoIdle(lastInputMs, SystemClock.uptimeMillis(), IdleContract.IDLE_TIMEOUT_MS)
+                ) {
+                    enterIdle()
+                }
+            }
+        }
+    }
+
+    private fun enterIdle() {
+        if (idle != null) return
+        lifecycleScope.launch {
+            val content = withContext(Dispatchers.IO) { loadIdleContent() }
+            if (content != null) idle = content
+        }
+    }
+
+    /** First item of the first answering idle provider; null leaves the home screen as is. */
+    private fun loadIdleContent(): IdleContent? {
+        val plugin = host.discover()
+            .firstOrNull { it.descriptor.api == IdleContract.API && it.compatible }
+            ?: return null
+        if (!host.bind(plugin)) return null
+        return runCatching {
+            val items = IdleContract.validateItems(
+                host.call(plugin) { IIdle.Stub.asInterface(it).items() },
+            )
+            val item = items.firstOrNull() ?: return null
+            val pfd = host.call(plugin) { IIdle.Stub.asInterface(it).openMedia(item.id) }
+                ?: return null
+            if (item.kind == "still") {
+                val bitmap = BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor)
+                pfd.close()
+                bitmap?.asImageBitmap()?.let { IdleContent(image = it) }
+            } else {
+                val player = ExoPlayer.Builder(this@MainActivity)
+                    .setMediaSourceFactory(
+                        ProgressiveMediaSource.Factory(
+                            DataSource.Factory {
+                                FileDescriptorDataSource(pfd.fileDescriptor, 0, pfd.statSize)
+                            },
+                        ),
+                    )
+                    .build()
+                player.repeatMode = Player.REPEAT_MODE_ONE
+                player.playWhenReady = true
+                player.setMediaItem(MediaItem.fromUri("fd://idle"))
+                player.prepare()
+                IdleContent(player = player)
+            }
+        }.getOrNull()
+    }
+
+    private fun exitIdle() {
+        idle?.player?.release()
+        idle = null
+    }
+
     private fun launch(entry: AppEntry) {
         startActivity(
             Intent().setComponent(entry.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -630,6 +732,8 @@ class MainActivity : ComponentActivity() {
         unregisterReceiver(packageReceiver)
         unregisterReceiver(themeReceiver)
         unregisterReceiver(wallpaperReceiver)
+        unregisterReceiver(forceIdleReceiver)
+        exitIdle()
         clearWallpaper("none")
         host.shutdown()
         super.onDestroy()
@@ -640,6 +744,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_PACK = "pack"
         const val ACTION_SELECT_WALLPAPER = "org.fireescape.launcher.SELECT_WALLPAPER"
         const val EXTRA_MEDIA = "media"
+        const val ACTION_FORCE_IDLE = "org.fireescape.launcher.FORCE_IDLE"
 
         /** The pack currently applied; readable by tests to prove live switching. */
         @Volatile

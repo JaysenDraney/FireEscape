@@ -100,4 +100,13 @@ class KitTest {
         )
         assertTrue(report.render(), report.passed)
     }
+
+    @Test
+    fun referenceIdlePassesEveryRule() {
+        val refPkg = "org.fireescape.reference.idle"
+        val report = MockHost(target).checkIdleContract(
+            ComponentName(refPkg, "$refPkg.AmbientService"),
+        )
+        assertTrue(report.render(), report.passed)
+    }
 }

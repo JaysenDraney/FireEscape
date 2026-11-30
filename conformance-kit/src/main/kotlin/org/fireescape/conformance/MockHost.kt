@@ -11,6 +11,8 @@ import org.fireescape.plugin.catalog.CatalogContract
 import org.fireescape.plugin.catalog.ICatalog
 import org.fireescape.plugin.contentrows.ContentRowsContract
 import org.fireescape.plugin.contentrows.IContentRows
+import org.fireescape.plugin.idle.IIdle
+import org.fireescape.plugin.idle.IdleContract
 import org.fireescape.plugin.launchsource.ILaunchSource
 import org.fireescape.plugin.launchsource.LaunchSourceContract
 import org.fireescape.plugin.recommendation.IRecommendation
@@ -482,6 +484,75 @@ class MockHost(private val context: Context) {
                     RuleResult("value", false, "'${first?.id}' answered no value within ${timeoutMs}ms")
                 },
             )
+        } finally {
+            context.unbindService(connection)
+        }
+        return ConformanceReport(component.flattenToShortString(), results)
+    }
+
+    /**
+     * Checks the idle/1 contract. Bytes are size-checked only: the kit decodes and
+     * plays nothing, and never enters an idle state.
+     */
+    fun checkIdleContract(component: ComponentName, timeoutMs: Long = 5_000): ConformanceReport {
+        val results = mutableListOf<RuleResult>()
+        var binder: IBinder? = null
+        val latch = CountDownLatch(1)
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName, service: IBinder) {
+                binder = service
+                latch.countDown()
+            }
+
+            override fun onServiceDisconnected(name: ComponentName) {
+                binder = null
+            }
+        }
+        val bound = context.bindService(
+            Intent().setComponent(component), connection, Context.BIND_AUTO_CREATE,
+        )
+        val connected = bound && latch.await(5, TimeUnit.SECONDS)
+        results.add(
+            RuleResult("bind", connected, if (connected) "service connected" else "service did not connect"),
+        )
+        if (!connected) {
+            if (bound) context.unbindService(connection)
+            return ConformanceReport(component.flattenToShortString(), results)
+        }
+        try {
+            val plugin = IIdle.Stub.asInterface(binder)
+            val version = timed(timeoutMs) { plugin.pluginApiVersion }
+            results.add(
+                if (version == 1) RuleResult("api-version", true, "declared idle/1, reported 1")
+                else RuleResult("api-version", false, "declared idle/1 but reported $version"),
+            )
+            val items = timed(timeoutMs) { plugin.items() }
+            val validated = runCatching { IdleContract.validateItems(items ?: emptyList()) }
+            val itemsOk = items != null && items.isNotEmpty() && validated.isSuccess
+            results.add(
+                if (itemsOk) {
+                    RuleResult("items", true, "${items!!.size} valid idle items")
+                } else {
+                    val why = when {
+                        items == null -> "no answer within ${timeoutMs}ms"
+                        items.isEmpty() -> "empty list"
+                        else -> validated.exceptionOrNull()
+                            ?.let { "${it.javaClass.simpleName}: ${it.message}" } ?: "invalid list"
+                    }
+                    RuleResult("items", false, "items: $why")
+                },
+            )
+            val first = if (itemsOk) items!![0] else null
+            val pfd = if (first != null) timed(timeoutMs) { plugin.openMedia(first.id) } else null
+            val bytesOk = pfd != null && pfd.statSize > 0
+            results.add(
+                if (bytesOk) {
+                    RuleResult("openMedia", true, "'${first!!.id}' yields ${pfd!!.statSize} bytes")
+                } else {
+                    RuleResult("openMedia", false, "'${first?.id}' yielded no bytes within ${timeoutMs}ms")
+                },
+            )
+            pfd?.close()
         } finally {
             context.unbindService(connection)
         }

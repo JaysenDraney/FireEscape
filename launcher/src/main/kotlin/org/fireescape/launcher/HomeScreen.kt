@@ -64,12 +64,53 @@ fun HomeScreen(
     wallpaperPlayer: Player? = null,
     hero: HeroSlot? = null,
     widgets: List<WidgetChip> = emptyList(),
+    idle: IdleContent? = null,
+    onIdleExit: () -> Unit = {},
     onNearEnd: (() -> Unit)? = null,
 ) {
     when (val content = HomeContent.from(shelves)) {
-        HomeContent.Empty -> EmptyHome(theme, wallpaperImage, wallpaperPlayer, widgets)
+        HomeContent.Empty -> EmptyHome(theme, wallpaperImage, wallpaperPlayer, widgets, idle, onIdleExit)
         is HomeContent.Shelves ->
-            ShelvesHome(content.shelves, theme, wallpaperImage, wallpaperPlayer, hero, widgets, onNearEnd)
+            ShelvesHome(
+                content.shelves, theme, wallpaperImage, wallpaperPlayer,
+                hero, widgets, idle, onIdleExit, onNearEnd,
+            )
+    }
+}
+
+/**
+ * The idle overlay (M2.8): full-screen ambient content above everything. It takes
+ * no focus; the shelves stay composed underneath, so any remote button that leaves
+ * idle returns focus to where it was. The root preview key consumes the button that
+ * leaves idle, so it never also activates a tile.
+ */
+@Composable
+private fun IdleOverlay(idle: IdleContent) {
+    Box(
+        modifier = Modifier
+            .testTag("idle_overlay")
+            .fillMaxSize()
+            .background(androidx.compose.ui.graphics.Color.Black),
+    ) {
+        if (idle.image != null) {
+            Image(
+                bitmap = idle.image,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        }
+        if (idle.player != null) {
+            AndroidView(
+                factory = { context ->
+                    PlayerView(context).apply {
+                        useController = false
+                        player = idle.player
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }
 
@@ -129,12 +170,31 @@ private fun EmptyHome(
     wallpaperImage: ImageBitmap?,
     wallpaperPlayer: Player?,
     widgets: List<WidgetChip>,
+    idle: IdleContent?,
+    onIdleExit: () -> Unit,
 ) {
+    var idleExitArmed by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
             .testTag("empty_state")
             .fillMaxSize()
-            .background(theme.background),
+            .background(theme.background)
+            .onPreviewKeyEvent { event ->
+                when {
+                    idle != null -> {
+                        if (event.type == KeyEventType.KeyDown) {
+                            idleExitArmed = true
+                            onIdleExit()
+                        }
+                        true
+                    }
+                    idleExitArmed -> {
+                        if (event.type == KeyEventType.KeyUp) idleExitArmed = false
+                        true
+                    }
+                    else -> false
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
         if (theme.backgroundImage != null) {
@@ -161,6 +221,7 @@ private fun EmptyHome(
                 color = theme.muted,
             )
         }
+        if (idle != null) IdleOverlay(idle)
     }
 }
 
@@ -172,9 +233,14 @@ private fun ShelvesHome(
     wallpaperPlayer: Player?,
     hero: HeroSlot?,
     widgets: List<WidgetChip>,
+    idle: IdleContent?,
+    onIdleExit: () -> Unit,
     onNearEnd: (() -> Unit)?,
 ) {
     var lastFocused by rememberSaveable { mutableStateOf("tile_0_0") }
+    // The press that leaves idle is consumed whole (down and up), so the same button
+    // never also activates the tile underneath.
+    var idleExitArmed by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     // Rows far below the screen are asked only when the user scrolls near them.
     LaunchedEffect(scrollState.value, scrollState.maxValue) {
@@ -196,7 +262,23 @@ private fun ShelvesHome(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(theme.background),
+            .background(theme.background)
+            .onPreviewKeyEvent { event ->
+                when {
+                    idle != null -> {
+                        if (event.type == KeyEventType.KeyDown) {
+                            idleExitArmed = true
+                            onIdleExit()
+                        }
+                        true
+                    }
+                    idleExitArmed -> {
+                        if (event.type == KeyEventType.KeyUp) idleExitArmed = false
+                        true
+                    }
+                    else -> false
+                }
+            },
     ) {
         if (theme.backgroundImage != null) {
             Image(
@@ -253,6 +335,7 @@ private fun ShelvesHome(
                 }
             }
         }
+        if (idle != null) IdleOverlay(idle)
     }
 }
 

@@ -63,12 +63,39 @@ fun HomeScreen(
     wallpaperImage: ImageBitmap? = null,
     wallpaperPlayer: Player? = null,
     hero: HeroSlot? = null,
+    widgets: List<WidgetChip> = emptyList(),
     onNearEnd: (() -> Unit)? = null,
 ) {
     when (val content = HomeContent.from(shelves)) {
-        HomeContent.Empty -> EmptyHome(theme, wallpaperImage, wallpaperPlayer)
+        HomeContent.Empty -> EmptyHome(theme, wallpaperImage, wallpaperPlayer, widgets)
         is HomeContent.Shelves ->
-            ShelvesHome(content.shelves, theme, wallpaperImage, wallpaperPlayer, hero, onNearEnd)
+            ShelvesHome(content.shelves, theme, wallpaperImage, wallpaperPlayer, hero, widgets, onNearEnd)
+    }
+}
+
+/**
+ * Header widgets (M2.7): small live info chips above the rows. Display-only — they
+ * carry no focus modifier, so the D-pad can never land on them and they can never
+ * take focus away from the rows.
+ */
+@Composable
+private fun WidgetHeader(widgets: List<WidgetChip>, theme: HomeTheme) {
+    if (widgets.isEmpty()) return
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        widgets.forEachIndexed { index, chip ->
+            Box(
+                modifier = Modifier
+                    .testTag("widget_$index")
+                    .background(theme.surface, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    "${chip.label}: ${chip.value}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = theme.text,
+                )
+            }
+        }
     }
 }
 
@@ -101,6 +128,7 @@ private fun EmptyHome(
     theme: HomeTheme,
     wallpaperImage: ImageBitmap?,
     wallpaperPlayer: Player?,
+    widgets: List<WidgetChip>,
 ) {
     Box(
         modifier = Modifier
@@ -118,6 +146,9 @@ private fun EmptyHome(
             )
         }
         WallpaperLayer(wallpaperImage, wallpaperPlayer)
+        Box(modifier = Modifier.align(Alignment.TopStart).padding(48.dp)) {
+            WidgetHeader(widgets, theme)
+        }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -140,6 +171,7 @@ private fun ShelvesHome(
     wallpaperImage: ImageBitmap?,
     wallpaperPlayer: Player?,
     hero: HeroSlot?,
+    widgets: List<WidgetChip>,
     onNearEnd: (() -> Unit)?,
 ) {
     var lastFocused by rememberSaveable { mutableStateOf("tile_0_0") }
@@ -182,7 +214,14 @@ private fun ShelvesHome(
                 .padding(48.dp),
             verticalArrangement = Arrangement.spacedBy(32.dp),
         ) {
-            Text("FireEscape", style = MaterialTheme.typography.displaySmall, color = theme.text)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("FireEscape", style = MaterialTheme.typography.displaySmall, color = theme.text)
+                WidgetHeader(widgets, theme)
+            }
             if (hero != null) Hero(hero, theme)
             shelves.forEachIndexed { rowIndex, shelf ->
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

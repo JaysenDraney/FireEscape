@@ -91,4 +91,13 @@ class KitTest {
         )
         assertTrue(report.render(), report.passed)
     }
+
+    @Test
+    fun referenceWidgetsPassEveryRule() {
+        val refPkg = "org.fireescape.reference.widget"
+        val report = MockHost(target).checkWidgetContract(
+            ComponentName(refPkg, "$refPkg.ClockWidgetService"),
+        )
+        assertTrue(report.render(), report.passed)
+    }
 }

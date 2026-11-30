@@ -66,14 +66,24 @@ class AvailabilityFlowTest {
             waitForForeground(spikePkg),
         )
 
-        shell("input keyevent 4")
-        shell("input keyevent 4")
-        rule.waitUntil(10_000) {
-            rule.onAllNodesWithTag("key_a").fetchSemanticsNodes().isEmpty()
+        // Back out of the target app and the search screen. A key sent while an
+        // activity is still resuming can be dropped on a slow emulator, so retry
+        // until the search keyboard is gone instead of sending a fixed count.
+        var backHome = false
+        repeat(6) {
+            shell("input keyevent 4")
+            if (runCatching {
+                rule.waitUntil(2_000) {
+                    rule.onAllNodesWithTag("key_a").fetchSemanticsNodes().isEmpty()
+                }
+            }.isSuccess) {
+                backHome = true
+                return@repeat
+            }
         }
         assertTrue(
             "Back did not return to the launcher; focus=${currentFocus()}",
-            currentFocus().contains("org.fireescape.launcher/org.fireescape.launcher.MainActivity"),
+            backHome && currentFocus().contains("org.fireescape.launcher/org.fireescape.launcher.MainActivity"),
         )
     }
 

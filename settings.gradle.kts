@@ -40,3 +40,6 @@ include(":reference-catalog")
 
 // M2.5: reference availability plugin.
 include(":reference-availability")
+
+// M2.6: reference local recommendation plugin.
+include(":reference-recommendation")

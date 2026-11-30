@@ -13,6 +13,9 @@ import org.fireescape.plugin.contentrows.ContentRowsContract
 import org.fireescape.plugin.contentrows.IContentRows
 import org.fireescape.plugin.launchsource.ILaunchSource
 import org.fireescape.plugin.launchsource.LaunchSourceContract
+import org.fireescape.plugin.recommendation.IRecommendation
+import org.fireescape.plugin.recommendation.RecommendationContract
+import org.fireescape.plugin.recommendation.RecommendationRequest
 import org.fireescape.plugin.spike.ISpikePlugin
 import org.fireescape.plugin.wallpaper.IWallpaper
 import org.fireescape.plugin.wallpaper.WallpaperContract
@@ -333,6 +336,83 @@ class MockHost(private val context: Context) {
                     RuleResult("intent", false, "first option carries an intent with neither action nor data")
                 },
             )
+        } finally {
+            context.unbindService(connection)
+        }
+        return ConformanceReport(component.flattenToShortString(), results)
+    }
+
+    /**
+     * Checks the recommendation/1 contract at the lowest data level: a provider must
+     * answer usefully with nothing granted. The kit never reads backdrop bytes into
+     * memory beyond a size check, and never hands the provider any user data.
+     */
+    fun checkRecommendationContract(component: ComponentName, timeoutMs: Long = 5_000): ConformanceReport {
+        val results = mutableListOf<RuleResult>()
+        var binder: IBinder? = null
+        val latch = CountDownLatch(1)
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName, service: IBinder) {
+                binder = service
+                latch.countDown()
+            }
+
+            override fun onServiceDisconnected(name: ComponentName) {
+                binder = null
+            }
+        }
+        val bound = context.bindService(
+            Intent().setComponent(component), connection, Context.BIND_AUTO_CREATE,
+        )
+        val connected = bound && latch.await(5, TimeUnit.SECONDS)
+        results.add(
+            RuleResult("bind", connected, if (connected) "service connected" else "service did not connect"),
+        )
+        if (!connected) {
+            if (bound) context.unbindService(connection)
+            return ConformanceReport(component.flattenToShortString(), results)
+        }
+        try {
+            val plugin = IRecommendation.Stub.asInterface(binder)
+            val version = timed(timeoutMs) { plugin.pluginApiVersion }
+            results.add(
+                if (version == 1) RuleResult("api-version", true, "declared recommendation/1, reported 1")
+                else RuleResult("api-version", false, "declared recommendation/1 but reported $version"),
+            )
+            val request = RecommendationRequest("CANDIDATE_POOL", "en-US", 5)
+            val proposals = timed(timeoutMs) { plugin.propose(request) }
+            val validated = runCatching {
+                RecommendationContract.validateProposals(proposals ?: emptyList())
+            }
+            val proposalsOk = proposals != null && proposals.isNotEmpty() && validated.isSuccess
+            results.add(
+                if (proposalsOk) {
+                    RuleResult("propose", true, "${proposals!!.size} valid proposals at CANDIDATE_POOL")
+                } else {
+                    val why = when {
+                        proposals == null -> "no answer within ${timeoutMs}ms"
+                        proposals.isEmpty() -> "empty list"
+                        else -> validated.exceptionOrNull()
+                            ?.let { "${it.javaClass.simpleName}: ${it.message}" } ?: "invalid list"
+                    }
+                    RuleResult("propose", false, "propose: $why")
+                },
+            )
+            val withBackdrop = if (proposalsOk) proposals!!.firstOrNull { it.hasBackdrop } else null
+            if (withBackdrop == null) {
+                results.add(RuleResult("openBackdrop", true, "no proposal declares a backdrop"))
+            } else {
+                val pfd = timed(timeoutMs) { plugin.openBackdrop(withBackdrop.id) }
+                val bytesOk = pfd != null && pfd.statSize > 0
+                results.add(
+                    if (bytesOk) {
+                        RuleResult("openBackdrop", true, "'${withBackdrop.id}' yields ${pfd!!.statSize} bytes")
+                    } else {
+                        RuleResult("openBackdrop", false, "'${withBackdrop.id}' declared a backdrop but yielded no bytes")
+                    },
+                )
+                pfd?.close()
+            }
         } finally {
             context.unbindService(connection)
         }

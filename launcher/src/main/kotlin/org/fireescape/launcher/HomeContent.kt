@@ -24,6 +24,16 @@ data class Shelf(val title: String, val tiles: List<HomeTile>) {
     )
 }
 
+/**
+ * The hero slot (M2.6): the top recommendation, shown with its backdrop and tagline.
+ * A proposal without a backdrop falls back to the theme surface, never to nothing.
+ */
+data class HeroSlot(
+    val title: String,
+    val tagline: String,
+    val backdrop: ImageBitmap? = null,
+)
+
 /** What the home screen shows: shelves, or the empty state when no shelf has any tile. */
 sealed interface HomeContent {
     data object Empty : HomeContent

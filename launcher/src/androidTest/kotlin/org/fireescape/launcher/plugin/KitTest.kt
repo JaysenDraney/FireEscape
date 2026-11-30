@@ -82,4 +82,13 @@ class KitTest {
         )
         assertTrue(report.render(), report.passed)
     }
+
+    @Test
+    fun referenceRecommendationPassesEveryRule() {
+        val refPkg = "org.fireescape.reference.recommendation"
+        val report = MockHost(target).checkRecommendationContract(
+            ComponentName(refPkg, "$refPkg.LocalPicksService"),
+        )
+        assertTrue(report.render(), report.passed)
+    }
 }

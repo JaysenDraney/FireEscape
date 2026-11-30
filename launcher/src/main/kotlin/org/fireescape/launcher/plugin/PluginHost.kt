@@ -160,6 +160,8 @@ class PluginHost(context: Context) {
             PluginContract("catalog", "org.fireescape.plugin.CATALOG", 5_000),
             // 5 s: a resolver may consult its mappings or a cached remote source.
             PluginContract("availability", "org.fireescape.plugin.AVAILABILITY", 5_000),
+            // 5 s: a local provider may scan the user's own media or history.
+            PluginContract("recommendation", "org.fireescape.plugin.RECOMMENDATION", 5_000),
             // 5 s: the reference plugin encodes its sample video on first use.
             PluginContract("wallpaper", "org.fireescape.plugin.WALLPAPER", 5_000),
         )

@@ -51,3 +51,14 @@ A provider that contacts an external service handles the user's ratings on someo
 
 - Ratings are stored by the launcher on the device. Providers read them. A catalog plugin may write ratings back to a service only if the user approves it for that plugin.
 - A provider can keep its own data if it needs tuning for one household member or one time of day.
+
+## What ships in M2.6
+
+The published contract is `recommendation/1` for local providers: the launcher sends a
+request carrying the granted data level, the locale and a limit; the provider returns
+ranked proposals, each with a required plain-language reason and a confidence from 0
+to 1, optionally a tagline and backdrop bytes for the hero slot. The launcher shows
+the reason on every proposal, fills the hero slot with the top proposal by confidence
+(falling back to the theme surface when it carries no backdrop), and asks providers
+again when the home screen resumes. External providers and the trusted-publisher rules
+arrive with M3.1 and M3.2. See [plugin-api](https://github.com/JaysenDraney/FireEscape/blob/main/plugin-api/README.md).

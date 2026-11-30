@@ -39,6 +39,7 @@ import org.fireescape.launcher.rows.RowEditor
 import org.fireescape.launcher.rows.RowSetup
 import org.fireescape.launcher.rows.ScheduleStore
 import org.fireescape.launcher.search.SearchActivity
+import org.fireescape.launcher.setup.SetupActivity
 import org.fireescape.launcher.settings.SettingsStore
 import org.fireescape.model.Layout
 import org.fireescape.model.IdlePolicy
@@ -205,6 +206,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         reloadRecommendations()
+        // The setup screen can switch the pack while this activity is behind it.
+        applyTheme(themes.current())
     }
 
     @androidx.compose.runtime.Composable
@@ -375,14 +378,19 @@ class MainActivity : ComponentActivity() {
         wallpaperKind = kind
     }
 
-    /** Search entry: one tile that opens the search screen (M2.4). Not a row slot. */
+    /** System entries: search (M2.4) and setup export/import (M2.9). Not row slots. */
     private fun searchShelf() = Shelf(
-        title = "Search",
+        title = "System",
         tiles = listOf(
             HomeTile(
                 label = "Search",
                 tag = "search_entry",
                 onClick = { startActivity(Intent(this, SearchActivity::class.java)) },
+            ),
+            HomeTile(
+                label = "Setup",
+                tag = "setup_entry",
+                onClick = { startActivity(Intent(this, SetupActivity::class.java)) },
             ),
         ),
     )

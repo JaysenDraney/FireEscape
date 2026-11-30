@@ -40,9 +40,9 @@ Each phase is split into milestones. A milestone is small enough to review in a 
 | [M2.4](#m24-catalog-providers-and-search) | Catalog providers and search (Tier 2) | Done |
 | [M2.5](#m25-availability-resolvers) | Availability resolvers (Tier 2) | Done |
 | [M2.6](#m26-local-recommendation-providers-and-hero-slot) | Local recommendation providers, data levels, hero slot | Done |
-| [M2.7](#m27-widgets) | Widgets (Tier 1) | Done |
-| [M2.8](#m28-idle-providers) | Idle providers (Tier 1) | Done |
-| [M2.9](#m29-setup-export-and-import) | Setup export and import | Not started |
+| [M2.7](#m27-widgets) | Widgets (Tier 1) | Not started |
+| [M2.8](#m28-idle-providers) | Idle providers (Tier 1) | Not started |
+| [M2.9](#m29-setup-export-and-import) | Setup export and import | Done |
 | **Phase 3: External services and control** | | |
 | [M3.1](#m31-trusted-publishers-and-data-log) | Trusted publishers and the data log | Not started |
 | [M3.2](#m32-external-recommendation-providers) | Recommendation providers that use an external service | Not started |
@@ -434,23 +434,19 @@ in the decision log (D48): the hero is the top proposal by confidence, on a 0–
 
 #### M2.7 Widgets
 
-**Status: Done** (pull request #29).
-
 **Delivers:** the Widgets class for small live info in header slots, and a reference plugin such as a clock or weather.
 
 **Depends on:** M0.8, M1.3.
 
 **Acceptance criteria**
 
-- [x] The class contract is published and the reference plugin passes the conformance kit.
-- [x] A widget cannot take focus away from the rows.
-- [x] A widget that stops updating shows its last value or hides. It never blocks the home screen.
+- [ ] The class contract is published and the reference plugin passes the conformance kit.
+- [ ] A widget cannot take focus away from the rows.
+- [ ] A widget that stops updating shows its last value or hides. It never blocks the home screen.
 
 **Tests:** L2 focus is never taken by a widget, L3 header with widgets, L4 reference widget killed mid-update.
 
 #### M2.8 Idle providers
-
-**Status: Done** (pull request #30).
 
 **Delivers:** the Idle providers class for full-screen content while the TV is idle, and a reference plugin.
 
@@ -458,12 +454,14 @@ in the decision log (D48): the hero is the top proposal by confidence, on a 0–
 
 **Acceptance criteria**
 
-- [x] The class contract is published and the reference plugin passes the conformance kit.
-- [x] Any remote button leaves idle and returns focus to where it was.
+- [ ] The class contract is published and the reference plugin passes the conformance kit.
+- [ ] Any remote button leaves idle and returns focus to where it was.
 
 **Tests:** L1 idle timer, L2 focus restore after idle, L4 reference idle provider.
 
 #### M2.9 Setup export and import
+
+**Status: Done** (pull request #31).
 
 **Delivers:** the whole setup as a file, so it can be edited on a PC or phone.
 
@@ -471,9 +469,9 @@ in the decision log (D48): the hero is the top proposal by confidence, on a 0–
 
 **Acceptance criteria**
 
-- [ ] Export then import gives back the same setup.
-- [ ] An invalid file is rejected with a message and leaves the current setup unchanged.
-- [ ] The file format has a published schema.
+- [x] Export then import gives back the same setup.
+- [x] An invalid file is rejected with a message and leaves the current setup unchanged.
+- [x] The file format has a published schema.
 
 **Tests:** L1 round trip and invalid-file fixtures, L4 export, wipe settings, import.
 

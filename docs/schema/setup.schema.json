@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JaysenDraney/FireEscape/docs/schema/setup.schema.json",
+  "title": "FireEscape setup file",
+  "description": "The whole row setup as one portable file (M2.9): the active theme pack, per-row setups and manual overrides. Exported by the launcher's Setup screen, editable on a PC or phone, imported back by the same screen. Invalid files are rejected with a message and leave the current setup unchanged.",
+  "type": "object",
+  "required": ["version", "pack", "setups"],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "pack": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Id of the theme pack applied with this setup."
+    },
+    "setups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["slot", "hidden"],
+        "properties": {
+          "slot": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Row slot name, e.g. apps, launchsource, content."
+          },
+          "priority": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "maximum": 9,
+            "description": "Default schedule priority for the row; null follows the pack order."
+          },
+          "floor": {
+            "type": ["number", "null"],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Confidence floor for proposals in this row; null means no floor."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "True hides the row without deleting its setup."
+          }
+        }
+      }
+    },
+    "overrides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["row", "binding", "signature"],
+        "properties": {
+          "row": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Zero-based row position the override pins into."
+          },
+          "binding": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Slot id of the pinned binding."
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Schedule signature the override was made against; stale overrides expire."
+          }
+        }
+      }
+    }
+  }
+}

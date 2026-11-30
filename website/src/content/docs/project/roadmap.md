@@ -41,7 +41,7 @@ Each phase is split into milestones. A milestone is small enough to review in a 
 | [M2.5](#m25-availability-resolvers) | Availability resolvers (Tier 2) | Done |
 | [M2.6](#m26-local-recommendation-providers-and-hero-slot) | Local recommendation providers, data levels, hero slot | Done |
 | [M2.7](#m27-widgets) | Widgets (Tier 1) | Done |
-| [M2.8](#m28-idle-providers) | Idle providers (Tier 1) | Not started |
+| [M2.8](#m28-idle-providers) | Idle providers (Tier 1) | Done |
 | [M2.9](#m29-setup-export-and-import) | Setup export and import | Not started |
 | **Phase 3: External services and control** | | |
 | [M3.1](#m31-trusted-publishers-and-data-log) | Trusted publishers and the data log | Not started |
@@ -450,14 +450,16 @@ in the decision log (D48): the hero is the top proposal by confidence, on a 0–
 
 #### M2.8 Idle providers
 
+**Status: Done** (pull request #30).
+
 **Delivers:** the Idle providers class for full-screen content while the TV is idle, and a reference plugin.
 
 **Depends on:** M0.8.
 
 **Acceptance criteria**
 
-- [ ] The class contract is published and the reference plugin passes the conformance kit.
-- [ ] Any remote button leaves idle and returns focus to where it was.
+- [x] The class contract is published and the reference plugin passes the conformance kit.
+- [x] Any remote button leaves idle and returns focus to where it was.
 
 **Tests:** L1 idle timer, L2 focus restore after idle, L4 reference idle provider.
 

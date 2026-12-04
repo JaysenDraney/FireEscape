@@ -25,5 +25,26 @@
                 android:name="fireescape.source"
                 android:value="https://github.com/JaysenDraney/FireEscape" />
         </service>
+        <!-- M3.1: the external test provider. Declares an external service and the
+             network capability; it runs only while its publisher is trusted. -->
+        <service
+            android:name=".ExternalReferenceRecommendationService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.fireescape.plugin.RECOMMENDATION" />
+            </intent-filter>
+            <meta-data
+                android:name="fireescape.api"
+                android:value="recommendation/1" />
+            <meta-data
+                android:name="fireescape.external"
+                android:value="true" />
+            <meta-data
+                android:name="fireescape.capabilities"
+                android:value="network" />
+            <meta-data
+                android:name="fireescape.source"
+                android:value="https://github.com/JaysenDraney/FireEscape" />
+        </service>
     </application>
 </manifest>

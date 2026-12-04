@@ -41,6 +41,8 @@ import org.fireescape.launcher.rows.ScheduleStore
 import org.fireescape.launcher.search.SearchActivity
 import org.fireescape.launcher.setup.SetupActivity
 import org.fireescape.launcher.settings.SettingsStore
+import org.fireescape.launcher.trust.DataLogStore
+import org.fireescape.launcher.trust.TrustedPublisherStore
 import org.fireescape.model.Layout
 import org.fireescape.model.IdlePolicy
 import org.fireescape.model.OverridePolicy
@@ -94,6 +96,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var themes: ThemeManager
     private lateinit var scheduleStore: ScheduleStore
     private lateinit var grantStore: GrantStore
+    private lateinit var trustedPublisherStore: TrustedPublisherStore
+    private lateinit var dataLogStore: DataLogStore
 
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -139,6 +143,8 @@ class MainActivity : ComponentActivity() {
         themes = ThemeManager(this, settings)
         scheduleStore = ScheduleStore(settings)
         grantStore = GrantStore(settings)
+        trustedPublisherStore = TrustedPublisherStore(settings)
+        dataLogStore = DataLogStore(File(filesDir, "data-log.json"))
         apps = InstalledApps.load(packageManager, packageName)
         applyTheme(themes.current())
         val filter = IntentFilter().apply {
@@ -565,23 +571,45 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** An external provider runs only while its publisher's signing key is trusted (M3.1). */
+    private fun isProviderAllowed(plugin: org.fireescape.model.InstalledPlugin): Boolean =
+        !plugin.descriptor.isExternal || trustedPublisherStore.isTrusted(
+            TrustedPublisherStore.signingFingerprintsFor(
+                packageManager,
+                plugin.descriptor.packageName,
+            ),
+        )
+
     /**
-     * Local recommendation providers, asked at the data level the user granted and
-     * never above it (M2.6). Proposals are ordered by confidence across providers;
-     * the top one fills the hero slot. External providers arrive with M3.2.
+     * Recommendation providers, asked at the data level the user granted and never
+     * above it (M2.6). An external provider runs only while its publisher is trusted;
+     * removing the publisher disables it from the next call on (M3.1). Every handover
+     * is recorded in the data log. Proposals are ordered by confidence across
+     * providers; the top one fills the hero slot.
      */
     private fun loadRecommendations(): List<Proposal> {
         val locale = resources.configuration.locales.get(0).toLanguageTag()
         return host.discover()
             .filter { it.descriptor.api == RecommendationContract.API && it.compatible }
+            .filter(::isProviderAllowed)
             .flatMap { plugin ->
                 if (!host.bind(plugin)) return@flatMap emptyList()
                 val active = PermissionBroker.activeGrants(
                     plugin,
                     grantStore.grantsFor(plugin.descriptor.packageName),
                 )
-                val level = PermissionBroker.dataLevelFor(plugin, active, isExternal = false)
+                val level = PermissionBroker.dataLevelFor(
+                    plugin,
+                    active,
+                    isExternal = plugin.descriptor.isExternal,
+                )
                 runCatching {
+                    // The log records every handover: provider, data level and time.
+                    dataLogStore.record(
+                        providerPackage = plugin.descriptor.packageName,
+                        providerName = plugin.descriptor.displayName,
+                        dataLevel = level,
+                    )
                     RecommendationContract.validateProposals(
                         host.call(plugin) {
                             IRecommendation.Stub.asInterface(it).propose(
@@ -597,15 +625,21 @@ class MainActivity : ComponentActivity() {
             .sortedByDescending { it.confidence }
     }
 
+    /** The backdrop bytes come from whichever allowed recommendation provider can serve them. */
     private fun loadBackdrop(proposal: Proposal): ImageBitmap? {
-        val plugin = host.discover()
-            .firstOrNull { it.descriptor.api == RecommendationContract.API && it.compatible }
-            ?: return null
-        if (!host.bind(plugin)) return null
-        return runCatching {
-            host.call(plugin) { IRecommendation.Stub.asInterface(it).openBackdrop(proposal.id) }
-                ?.use { pfd -> BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor)?.asImageBitmap() }
-        }.getOrNull()
+        for (plugin in host.discover()
+            .filter { it.descriptor.api == RecommendationContract.API && it.compatible }
+            .filter(::isProviderAllowed)) {
+            if (!host.bind(plugin)) continue
+            val image = runCatching {
+                host.call(plugin) { IRecommendation.Stub.asInterface(it).openBackdrop(proposal.id) }
+                    ?.use { pfd ->
+                        BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor)?.asImageBitmap()
+                    }
+            }.getOrNull()
+            if (image != null) return image
+        }
+        return null
     }
 
     /** The recommendation row: every proposal shows its reason (M2.6). */

@@ -40,6 +40,12 @@ data class PluginDescriptor(
     /** Source URL, required for plugins listed in the default index. */
     val sourceUrl: String? = null,
     val declaredCapabilities: Set<Capability> = emptySet(),
+    /**
+     * True when the plugin declares it uses an external service. An external
+     * recommendation provider runs only while its publisher is trusted (M3.1).
+     * Defaults to false so every existing caller stays source-compatible.
+     */
+    val isExternal: Boolean = false,
 )
 
 /** A plugin as the host sees it: its descriptor plus what the launcher derived from it. */
@@ -61,6 +67,9 @@ object PluginMetadata {
     const val KEY_CAPABILITIES = "fireescape.capabilities"
     const val KEY_SOURCE = "fireescape.source"
     const val KEY_LICENSE = "fireescape.license"
+
+    /** Declares the plugin uses an external service; read as a boolean, default false (M3.1). */
+    const val KEY_EXTERNAL = "fireescape.external"
 
     /** Per-class intent action used to discover plugins. */
     const val ACTION_PREFIX = "org.fireescape.plugin."

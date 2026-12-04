@@ -62,6 +62,7 @@ class PluginHost(context: Context) {
                         .filter { it.isNotBlank() }
                         .mapNotNull { PluginMetadata.parseCapability(it) }
                         .toSet(),
+                    isExternal = meta.getBoolean(PluginMetadata.KEY_EXTERNAL, false),
                 )
                 PluginMetadata.validate(descriptor)?.let { found.add(it) }
             }

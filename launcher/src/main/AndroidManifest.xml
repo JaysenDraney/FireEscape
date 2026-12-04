@@ -84,5 +84,8 @@
         <activity
             android:name=".setup.SetupActivity"
             android:exported="false" />
+        <activity
+            android:name=".trust.TrustedPublishersActivity"
+            android:exported="true" />
     </application>
 </manifest>

@@ -40,8 +40,8 @@ Each phase is split into milestones. A milestone is small enough to review in a 
 | [M2.4](#m24-catalog-providers-and-search) | Catalog providers and search (Tier 2) | Done |
 | [M2.5](#m25-availability-resolvers) | Availability resolvers (Tier 2) | Done |
 | [M2.6](#m26-local-recommendation-providers-and-hero-slot) | Local recommendation providers, data levels, hero slot | Done |
-| [M2.7](#m27-widgets) | Widgets (Tier 1) | Not started |
-| [M2.8](#m28-idle-providers) | Idle providers (Tier 1) | Not started |
+| [M2.7](#m27-widgets) | Widgets (Tier 1) | Done |
+| [M2.8](#m28-idle-providers) | Idle providers (Tier 1) | Done |
 | [M2.9](#m29-setup-export-and-import) | Setup export and import | Done |
 | **Phase 3: External services and control** | | |
 | [M3.1](#m31-trusted-publishers-and-data-log) | Trusted publishers and the data log | Not started |
@@ -434,19 +434,23 @@ in the decision log (D48): the hero is the top proposal by confidence, on a 0–
 
 #### M2.7 Widgets
 
+**Status: Done** (pull request #29).
+
 **Delivers:** the Widgets class for small live info in header slots, and a reference plugin such as a clock or weather.
 
 **Depends on:** M0.8, M1.3.
 
 **Acceptance criteria**
 
-- [ ] The class contract is published and the reference plugin passes the conformance kit.
-- [ ] A widget cannot take focus away from the rows.
-- [ ] A widget that stops updating shows its last value or hides. It never blocks the home screen.
+- [x] The class contract is published and the reference plugin passes the conformance kit.
+- [x] A widget cannot take focus away from the rows.
+- [x] A widget that stops updating shows its last value or hides. It never blocks the home screen.
 
 **Tests:** L2 focus is never taken by a widget, L3 header with widgets, L4 reference widget killed mid-update.
 
 #### M2.8 Idle providers
+
+**Status: Done** (pull request #30).
 
 **Delivers:** the Idle providers class for full-screen content while the TV is idle, and a reference plugin.
 
@@ -454,8 +458,8 @@ in the decision log (D48): the hero is the top proposal by confidence, on a 0–
 
 **Acceptance criteria**
 
-- [ ] The class contract is published and the reference plugin passes the conformance kit.
-- [ ] Any remote button leaves idle and returns focus to where it was.
+- [x] The class contract is published and the reference plugin passes the conformance kit.
+- [x] Any remote button leaves idle and returns focus to where it was.
 
 **Tests:** L1 idle timer, L2 focus restore after idle, L4 reference idle provider.
 
@@ -539,17 +543,16 @@ in the decision log (D48): the hero is the top proposal by confidence, on a 0–
 - **License:** Apache-2.0 for the whole project, including the core, the SDK and the sample plugins. It includes a patent grant. It also permits closed-source forks, so the openness rules bind the spec and the default index, not forks.
 - **Do not copy code from GPL projects.** Apache-2.0 code cannot absorb GPL-3.0 code. Other launchers are references only.
 - **Plugin form and transport:** separate APKs for Tiers 1 to 3, one bound service per class with a versioned AIDL interface, found by a per-class intent action. Tier 0 stays declarative data packs. [ADR 0004](https://github.com/JaysenDraney/FireEscape/blob/main/docs/adr/0004-plugin-form-and-transport.md).
+- **Wallpaper plugin compatibility:** own `wallpaper/1` contract now; a Projectivy-compatible binder adapter is deferred to a post-M2 milestone (decision log D29, decided in M1.4). The Projectivy sample is Apache-2.0, so interoperating later is license-safe; AerialViews is GPL-3.0, so only its JSON media-list concept is used, written from scratch.
+- **Manual override length:** a manual override lasts until the next schedule change (decision log D37, delivered in M2.2).
+- **Confidence scale and hero source (v1):** confidence is reported on a 0–1 scale, enforced by validation; the hero slot is filled with the top proposal by confidence, falling back to the theme surface when it carries no backdrop (decision log D48, delivered in M2.6).
 - **Documentation:** Astro Starlight.
 
 ## Still open
 
 | Decision | Current leaning |
 | --- | --- |
-| Compatibility with existing wallpaper plugins | Undecided. Needs a read of that interface and the license of its sample project. |
 | Kids and profiles | Launcher-level first, documented as non-enforcing. |
-| Manual override length | Until the next schedule change. |
-| Confidence scale and floor | 0 to 1, floor per binding, default off. Priority always outranks confidence. |
-| Hero source | Its own binding, so it can use a different provider and schedule. |
 | Trusted publisher identity | Key fingerprint, with name and source URL shown. Domain verification later. |
 | Default data source | Ship none. Document TMDB setup. Re-read its terms before any bundled use. |
 
